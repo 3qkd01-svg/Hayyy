@@ -1,0 +1,21 @@
+{
+  "release": "telegram-transport-probe-0.1",
+  "sha256": "9a62f292504c6c1459c829d92357643d14e476700a5fb43cfa579bea1abd40e5",
+  "bytes": 6479,
+  "sourceMatchesPublishedScript": true,
+  "parserForms": 3,
+  "mockedScenarios": 11,
+  "passed": 11,
+  "mode": "PowerShell 7.4.6 on Linux; HTTP and bot token mocked",
+  "liveTelegramTested": false,
+  "nativeWindowsTested": false,
+  "websiteApiCalls": 0,
+  "sourceReview": {
+    "url": "https://github.com/tdlib/telegram-bot-api/blob/master/telegram-bot-api/Client.cpp",
+    "sha256": "e9f7549116ac31fdfe7a66d49265aa482133c24309aea9aa088c7aa820f27cd6",
+    "checked": [
+      "getChat returns pinned message data",
+      "outgoing pin service updates are an exception to ordinary outgoing-message filtering"
+    ]
+  }
+}
