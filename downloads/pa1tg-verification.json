@@ -1,16 +1,16 @@
 {
-  "release": "0.1.0-telegram-consensus",
-  "zipSha256": "80b9290cddf42350ba44caad3ddc46050966ddc6d89faa3a8ddc484a7f85e4da",
-  "zipBytes": 60542,
-  "files": 27,
+  "release": "0.1.1-startfix",
+  "zipSha256": "14daf47d8cd05e4e634d91ccaf0ae7639fc6466db3ae537455c882810ad8e460",
+  "zipBytes": 64374,
+  "files": 28,
   "sourceMatchesArchive": true,
   "tests": {
-    "tests": 35,
-    "pass": 35,
+    "tests": 45,
+    "pass": 45,
     "fail": 0,
     "cancelled": 0,
     "skipped": 0,
-    "durationMs": 48004.178464,
+    "durationMs": 49572.099822,
     "mode": "fresh extracted ZIP; real local Chromium/HTTP; synthetic website and mocked Telegram HTTP",
     "covers": [
       "10 distinct report identities, one vote per agent",
@@ -28,7 +28,13 @@
       "actual default T-15s entry",
       "initial token recovery without duplicate requests",
       "Hanoi overnight schedule",
-      "unexpected document-origin changes cannot produce observations or dispatch"
+      "unexpected document-origin changes cannot produce observations or dispatch",
+      "missing Edge fallback to Chrome or known executable path",
+      "explicit quoted portable browser path validation",
+      "specific browser crash/access-denial diagnostics",
+      "CLI startup failure report and lock cleanup",
+      "safe allowlist prevents exception/secret leakage",
+      "real Chromium launch/context/document smoke check"
     ]
   },
   "powerShellLauncher": {
@@ -52,9 +58,10 @@
   "nativeWindowsLauncherTested": false,
   "fileSha256": {
     ".gitignore": "9694cda273747cbe228bace2a52f397ad6784ed227b2e9034b77ca59b4a9fa3a",
-    "HUONG-DAN.txt": "46448c38722000f49574dfe99e7a5251983c7cac4fe7637fa6423f498712d790",
-    "agent.mjs": "ee20feff39e0af2cceddf4354b61ab1155d36895c050c4b5fe2e7468a9ded2cd",
-    "cli.mjs": "046f96d0b8fbaeb19ad0332b3fb0f071721c99f0c714eab77e8efa56ae7bb02d",
+    "HUONG-DAN.txt": "6370ae6f66e2ba0e0864e542f651a3dd26e44ba159c07675f5a5f04d75dee980",
+    "agent.mjs": "7c2f77507d2ed96a2f69500c3b3a845fd145d4924f008fd1a86a8c7d1e5b5d88",
+    "browser-start.mjs": "299000958f43a39097b7f0c4e190656596c330569609c88f4f69c1f9785c07b9",
+    "cli.mjs": "6fd7cfc142a052270d8f53c4b7e2791829540a4da3852ef4759ceed8081cd78b",
     "coordinator.mjs": "b97f994e269c8268dc15de1752891435d8f6b70bcad3c082cdebe60556adb3bd",
     "core.mjs": "ec2a8411f2bafcf2a833236ce206561cfc0a456a59f2754ff9c1790e652e9163",
     "files.mjs": "1d30b6552521630343e94ff45da22ce3b1c00e73c1cfe13accfa01b116e4d16b",
@@ -72,11 +79,25 @@
     "legacy/session-store.mjs": "ba06891bae3bd49283b409c398d8d95dbc6fc7cc608cbc809ccb6c246835954c",
     "legacy/startup-link120.mjs": "5c37d0b97ed3748390f496821b2033c8d1f5b4b52c117048473c850521b3363d",
     "native-burst.mjs": "4ab1a503bab27ce5a3935628dd9c1015da47a2647b634e62d2b1ea150543f116",
-    "package-lock.json": "9909ef89cc52defb7cb4c4b8600e8008cea840da72c7aee4fb03ee0476add3c3",
-    "package.json": "eaf586620621a77f91c2bd4e7e4417b107ab079e5db796bd747a6ec0be80966b",
+    "package-lock.json": "577ee3cfb7d8dafb99244ec82b6dfe2c754dbf1731564c69c93d94e6d391b46e",
+    "package.json": "91e635b0ee0606fe75cf03007507fb407c43e194f65fac86862f8ca152594f9c",
     "start-agent.cmd": "69321a2756946f4b9a5dba2dfd263d72089b89a93a6f275b4a26217d50aee5fc",
     "start-master.cmd": "d17beed48c5e82e8869d743e24d2bcafb3fe9b503978aa286c48689a73dd6488",
     "start.ps1": "70bc1c3c55a46c62f8b71eb749e82acc56bedcbfcd17b699a438725853f3eb57",
     "telegram.mjs": "2cd9086a7543f0e165f7d23cec5400d932f447663ee483c47bdb7f73488336df"
+  },
+  "powerShellUpdater": {
+    "pass": 5,
+    "fail": 0,
+    "parserForms": 3,
+    "mode": "PowerShell 7.4.6; mocked download/Explorer, real file extraction/copy and injected copy failure",
+    "covers": [
+      "28 runtime files byte-identical to ZIP",
+      "private/group/invitations/login data preserved",
+      "corrupt ZIP rejected before mutation",
+      "active instance lock rejects upgrade",
+      "partial upgrade rollback",
+      "multiple folders require explicit selection"
+    ]
   }
 }
