@@ -103,7 +103,8 @@
       "active instance lock rejects upgrade",
       "partial upgrade rollback",
       "multiple folders require explicit selection"
-    ]
+    ],
+    "download": "real HTTPS from immutable release; all 28 installed runtime files byte-verified"
   },
   "currentReleaseLiveWebsiteTested": false,
   "priorUserReportEvidence": "User supplied 0.1.0 report: 19h five requests including one code=1; 21h no request due to missing quorum. Current release reproduces and fixes this in a local browser test."
