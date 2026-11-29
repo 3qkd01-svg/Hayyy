@@ -1,16 +1,16 @@
 {
   "release": "0.1.0-telegram-consensus",
-  "zipSha256": "afe5436fd2f46765d5b94ef492a9c98b4531b6bd5fb8bdbe3151ea37eabc6a14",
-  "zipBytes": 60230,
+  "zipSha256": "80b9290cddf42350ba44caad3ddc46050966ddc6d89faa3a8ddc484a7f85e4da",
+  "zipBytes": 60542,
   "files": 27,
   "sourceMatchesArchive": true,
   "tests": {
-    "tests": 34,
-    "pass": 34,
+    "tests": 35,
+    "pass": 35,
     "fail": 0,
     "cancelled": 0,
     "skipped": 0,
-    "durationMs": 44706.353119,
+    "durationMs": 48004.178464,
     "mode": "fresh extracted ZIP; real local Chromium/HTTP; synthetic website and mocked Telegram HTTP",
     "covers": [
       "10 distinct report identities, one vote per agent",
@@ -27,7 +27,8 @@
       "frozen current-round plan while future state arrives",
       "actual default T-15s entry",
       "initial token recovery without duplicate requests",
-      "Hanoi overnight schedule"
+      "Hanoi overnight schedule",
+      "unexpected document-origin changes cannot produce observations or dispatch"
     ]
   },
   "powerShellLauncher": {
@@ -51,11 +52,11 @@
   "nativeWindowsLauncherTested": false,
   "fileSha256": {
     ".gitignore": "9694cda273747cbe228bace2a52f397ad6784ed227b2e9034b77ca59b4a9fa3a",
-    "HUONG-DAN.txt": "ab69e57f316d8f403a29301e6cf61882207df6b1a3d7f0726850522c77f81d78",
-    "agent.mjs": "60315b4346962f0348fa1a1867a528732c927860665961957bd2b9387a442be5",
-    "cli.mjs": "c1853fc6a1de1249d4e333440a22f8ceaf4a4027e0a9d60ba78d307814063722",
+    "HUONG-DAN.txt": "46448c38722000f49574dfe99e7a5251983c7cac4fe7637fa6423f498712d790",
+    "agent.mjs": "ee20feff39e0af2cceddf4354b61ab1155d36895c050c4b5fe2e7468a9ded2cd",
+    "cli.mjs": "046f96d0b8fbaeb19ad0332b3fb0f071721c99f0c714eab77e8efa56ae7bb02d",
     "coordinator.mjs": "b97f994e269c8268dc15de1752891435d8f6b70bcad3c082cdebe60556adb3bd",
-    "core.mjs": "9ee26e9e2ce78b90fa76a517e0e0d54cc44f0c048fd9468ead815aeed7792cb7",
+    "core.mjs": "ec2a8411f2bafcf2a833236ce206561cfc0a456a59f2754ff9c1790e652e9163",
     "files.mjs": "1d30b6552521630343e94ff45da22ce3b1c00e73c1cfe13accfa01b116e4d16b",
     "legacy/browser-peak.mjs": "6168273789437a9303255bb23b097d5b0c70f75d420fea3640d021de006ec203",
     "legacy/chat-light.mjs": "fbc2e715cc96cdc3d861bbe55190f73e4247e0898b3b27082cdf0fa67e374800",
