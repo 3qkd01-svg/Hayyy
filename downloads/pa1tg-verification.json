@@ -98,6 +98,7 @@
       "active instance lock rejects upgrade",
       "partial upgrade rollback",
       "multiple folders require explicit selection"
-    ]
+    ],
+    "download": "real HTTPS from immutable commit 5ba851e48e69ee102c23dbe3ce43b5f1654db1bb; exact ZIP hash and 28 runtime files verified"
   }
 }
