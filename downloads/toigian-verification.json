@@ -1,0 +1,115 @@
+{
+  "release": "toigian 1.0.0",
+  "zipSha256": "0c4d6cc0c90b3204ca23419490ff42af2f0e843c3892250ad2b65b819a36b518",
+  "zipBytes": 40372,
+  "files": 23,
+  "sourceMatchesArchive": true,
+  "tests": {
+    "pass": 40,
+    "fail": 0,
+    "application": {
+      "tests": 36,
+      "pass": 36,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "durationMs": 88322.316243
+    },
+    "savedLogin": {
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "durationMs": 2495.8828
+    },
+    "mode": "fresh extracted ZIP; real local Chromium, WebSocket, HTTP, Vue 2.6.14 and Vuex 3.6.2; synthetic authorization and local fixture using captured public chat module/room methods"
+  },
+  "covers": [
+    "recognized native room remains mounted",
+    "bidirectional heartbeat after minimization",
+    "ordinary/receipt packets suppressed before app handler",
+    "original history data retained",
+    "envelope/control packets retained",
+    "CAPTCHA/OTP data and computed flags restore native renderer",
+    "expired-login UI preserved",
+    "manual restore retains room/socket",
+    "unknown room keeps native presentation",
+    "five exact-ID claims without a visible envelope card",
+    "sanitized minimal counters",
+    "single ID from original live frame",
+    "changed outgoing ID blocked",
+    "large string ID exactness",
+    "durable per-round/origin/ID reservation",
+    "consecutive rounds in one browser",
+    "three connection-reset runs receive exactly five HTTP requests each",
+    "auth/cookies/signatures preserved",
+    "redirects blocked",
+    "rate limits/cooldowns respected",
+    "T-15s entry and bounded initial-token recovery",
+    "Hanoi overnight rollover",
+    "saved URL/cookie restore",
+    "safe browser startup diagnostics"
+  ],
+  "minimalRenderComparison": {
+    "mode": "local Chromium/Vue2 fixture; simulated chat traffic, not the target site",
+    "units": "addedNodes counts inserted nodes in MutationObserver records; descendants inserted together are not counted separately",
+    "results": [
+      {
+        "enabled": false,
+        "packets": 240,
+        "addedNodes": 240,
+        "roomUpdates": 240,
+        "rowsAdded": 240,
+        "rendererTaskMs": 519,
+        "elapsedMs": 819
+      },
+      {
+        "enabled": true,
+        "packets": 240,
+        "addedNodes": 0,
+        "roomUpdates": 0,
+        "rowsAdded": 0,
+        "rendererTaskMs": 11,
+        "elapsedMs": 315
+      }
+    ]
+  },
+  "powerShellInstaller": {
+    "parserFormsPassed": 3,
+    "filesByteVerified": 23,
+    "corruptZipRejected": true,
+    "explorer": "mocked and path-checked",
+    "download": "mocked; live URL checked after publication"
+  },
+  "legacyHelpersUnchanged": 9,
+  "baselineSha256": "ed41d00ac0f8836191c4d55821900c9b13c67603566a6e3513e0b1205ef08bd2",
+  "chatMembership": "native room and channel retained; not a promise of receiving after leaving chat",
+  "liveWebsiteTested": false,
+  "nativeWindowsStartupTested": false,
+  "fileSha256": {
+    ".gitignore": "b131c17c615772f48e9fc1c298506bffa28d788371caabfcdcd05127ce0a8159",
+    "HUONG-DAN.txt": "69bec58ca4fde7dee68b51ec694bfbe146bee361d0f8314e75c0f89887decdad",
+    "browser-policy.mjs": "b7c97645f1a221072b7c2a38fde466c35016fdcc74f8706de44b6247096dad5e",
+    "browser-start.mjs": "5037dd584d542f7c2093351f6eddd424d07ea3df67cfc94c9d1661b6bbdaa764",
+    "cli.mjs": "c33deb930e95f3ecaac81287b8d4baeda4d992f4dadd013b1508208dc965f255",
+    "core.mjs": "d8e381cfadc3459816504e26b3cfae0ef9130488bdf3095984086cd20dfa8cb8",
+    "files.mjs": "1d30b6552521630343e94ff45da22ce3b1c00e73c1cfe13accfa01b116e4d16b",
+    "legacy/browser-peak.mjs": "6168273789437a9303255bb23b097d5b0c70f75d420fea3640d021de006ec203",
+    "legacy/chat-recovery.mjs": "c6517707b89aae561ce9e00ddc4438f79de19aecc88cff53bd7afd48cf5754e1",
+    "legacy/cpu-boost.mjs": "5b3e59bc1781357fe2356c49bd22320ba08f71d045ba494e617f223262a38ffd",
+    "legacy/cpu-priority.ps1": "4ec94a9bcbfeb5f2ca19e1ceb9de32329e9c396a23c1cd0fb4eac449a1fcebe5",
+    "legacy/plan1-common.mjs": "d544b7eb4aa7ffeac137f4f4c09065c04f563313e9e054628dd32a51031e87bd",
+    "legacy/request-health.mjs": "b522349fa114d38eebd9b0d4aceb4ab3d26abaa70bdfde981ea1174abf789b55",
+    "legacy/scheduled-reload.mjs": "46d322951912e73f91e6d1f4341555d454cd11988c1cd4f147368d62c60fa386",
+    "legacy/session-store.mjs": "ba06891bae3bd49283b409c398d8d95dbc6fc7cc608cbc809ccb6c246835954c",
+    "legacy/startup-link120.mjs": "5c37d0b97ed3748390f496821b2033c8d1f5b4b52c117048473c850521b3363d",
+    "minimal-chat.mjs": "b1ec98c569c4493c10ec25ceb139a21b4a13d8ba75a608bd0b6e4bc9e2b690f2",
+    "native-burst.mjs": "79edbbac3249d28e07afe841dc50b06b55be35dea7f00cf7d9218e2a98e81b72",
+    "navigation.mjs": "a4088f100a6aa0edd891daf4e6022a0b8338405615bbffa795596b35f95fc1eb",
+    "package-lock.json": "668672462992a0264ab066fc86c972f2077fc53e1ab734d9fe07403031638f9b",
+    "package.json": "adfe21f09d1f5ac5aac27b91026e661131e63059f0c90cedf9800d7775dd5575",
+    "session.mjs": "f57fd99b7eea5d77607ee494bb30953756294ba18a2561b557a00fca4a75d081",
+    "start.cmd": "9129e418ecf645c0592bc71f6857083c319f79a7fb8a011ff3c702391f11dc25"
+  }
+}
