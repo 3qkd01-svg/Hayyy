@@ -15,5 +15,13 @@
   "maximumRequests": 330,
   "firstRound": "one real-ID request after live notification",
   "stopOnRateLimit": true,
-  "unconfirmedPredictionAdvancesAnchor": false
+  "unconfirmedPredictionAdvancesAnchor": false,
+  "installer": {
+    "parserForms": 3,
+    "zipFilesReadBack": 23,
+    "corruptZipBlockedBeforeLaunch": true,
+    "PowerShellVersion": "7.4.6",
+    "WindowsPowerShell5Tested": false,
+    "nativeLaunchTested": false
+  }
 }
