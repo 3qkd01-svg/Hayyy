@@ -20,7 +20,8 @@ with ZipFile(baseline) as old:
 names = sorted(names + ['legacy/' + name for name in legacy])
 assert json.loads((source / 'package.json').read_text())['name'] == 'toigian3id'
 assert json.loads((source / 'package-lock.json').read_text())['packages']['']['name'] == 'toigian3id'
-target = dist / 'toigian3id.zip'
+release = json.loads((source / 'package.json').read_text())['version']
+target = dist / ('toigian3id-' + release + '.zip')
 with ZipFile(target, 'w', ZIP_DEFLATED, compresslevel=9) as archive:
     for name in names:
         assert not set(Path(name).parts) & {'private', 'reports', 'link-login', 'cookie-tai-khoan', 'node_modules'}
@@ -32,5 +33,5 @@ with ZipFile(target) as archive:
     for name in names:
         assert archive.read('toigian3id/' + name) == (source / name).read_bytes()
 sha = hashlib.sha256(target.read_bytes()).hexdigest()
-(dist / 'toigian3id.sha256').write_text(sha + '  toigian3id.zip\n')
+(dist / ('toigian3id-' + release + '.sha256')).write_text(sha + '  ' + target.name + '\n')
 print(json.dumps({'zip': str(target), 'sha256': sha, 'bytes': target.stat().st_size, 'files': len(names), 'unchangedLegacy': len(legacy)}))

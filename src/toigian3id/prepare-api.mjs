@@ -35,13 +35,19 @@ export function installApiPreparation({key,origin}){
       try{await request({url:kind==='claim'?'/chat/grabred':'/chat/getChatLog',method:kind==='claim'?'post':'get',
         data:kind==='claim'?{red_id:value}:{group_id:roomGroupId,limit:100,noLoading:true},noLoading:true,timeout:60000,
         adapter(config){
-          const uri=request.getUri(config),url=new URL(uri,location.href);
+          // Legacy Axios getUri() serializes params but does NOT combine its
+          // baseURL. Resolve it first, as the native XHR adapter does. Passing
+          // the resulting absolute URL also works with newer Axios versions.
+          const relative=!/^([a-z][a-z\d+.-]*:)?\/\//i.test(config.url);
+          const full=config.baseURL&&relative?config.baseURL.replace(/\/+$/,'')+'/'+config.url.replace(/^\/+/, ''):config.url;
+          const uri=request.getUri({...config,url:full}),url=new URL(uri,location.href);
           const path=kind==='claim'?/\/chat\/grabred\/?$/i:/\/chat\/getChatLog\/?$/i;
           if(url.origin!==origin||!path.test(url.pathname)||url.username||url.password)throw Error('PREPARE_SCOPE');
           const method=String(config.method).toUpperCase();if(method!==(kind==='claim'?'POST':'GET'))throw Error('PREPARE_METHOD');
           let body=config.data;
           if(kind==='claim'&&(typeof body!=='string'||String(JSON.parse(body).red_id)!==redId))throw Error('PREPARE_ID');
-          if(kind==='history'&&body!=null&&body!=='')throw Error('UNSUPPORTED_HISTORY_SERIALIZATION');
+          // XHR sends no body for GET even when Axios retains transformed data.
+          // The site's interceptors already supply the actual query params.
           const raw=config.headers?.toJSON?.()??config.headers??{},headers={};
           for(const [name,value]of Object.entries(raw))if(value!=null&&!/^(host|cookie|content-length|connection|transfer-encoding|origin|referer|user-agent)$/i.test(name)){
             if(typeof value!=='string'&&typeof value!=='number')throw Error('PREPARE_HEADER');headers[name]=String(value);

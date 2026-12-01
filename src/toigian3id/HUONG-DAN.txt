@@ -1,4 +1,9 @@
-TOIGIAN3ID 1.0.0 - BAN RIENG, KHONG GHI DE TOIGIAN CU
+TOIGIAN3ID 1.0.1 - BAN RIENG, KHONG GHI DE TOIGIAN CU
+
+SUA TU 1.0.0: ghep baseURL giong XHR goc truoc khi goi getUri de
+khong mat tien to /server/. GET lich su giu query, khong gui body ke
+ca khi Axios giu data da chuyen thanh JSON. Bao cao them requestPath
+va loai chuyen huong (khong luu URL chuyen huong/cookie/token).
 
 1. Windows Server 2019: can Node.js 22+ va Microsoft Edge hoac Chrome.
    Giai nen, mo start.cmd. Chon link HTTPS va trinh duyet; tu dang nhap,

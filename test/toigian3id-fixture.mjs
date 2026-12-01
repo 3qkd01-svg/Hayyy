@@ -1,14 +1,15 @@
 import http from 'node:http';
 import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright-core';
 import {createSession} from '../src/toigian3id/session.mjs';
 
 export async function fixture({slot=Date.parse('2030-01-01T19:00:00+07:00'),untilSlotMs=700,
-  codeFor=()=>1,resetClaims=false,redirectClaims=false}={}){
+  codeFor=()=>1,resetClaims=false,redirectClaims=false,legacyAxios=false}={}){
   const real=Date.now;let offset=slot-untilSlotMs-real();Date.now=()=>real()+offset;
   const claims=[],clients=new Set(),sockets=new Set(),historyRequests=[],connections=[];
   let history=[];
-  const html=()=>`<!doctype html><div id="app"></div><script>
+  const html=()=>`<!doctype html><div id="app"></div>${legacyAxios?'<script src="/vendor.js"></script>':''}<script>
     {const real=Date.now;Date.now=()=>real()+${offset};}
     const app=document.querySelector('#app'),root=app.__vue__={$store:{getters:{'user/loginStatus':true,'user/userInfo':{group_id:'VIP'}}},$children:[]};
     const room={group_id:'ROOM',getChatLog(){},$children:[]};let socket;
@@ -16,10 +17,20 @@ export async function fixture({slot=Date.parse('2030-01-01T19:00:00+07:00'),unti
       if(chat&&!socket)socket=new WebSocket('ws://'+location.host+'/socket');
       if(!chat&&socket){socket.close();socket=null;}}
     addEventListener('hashchange',render);render();
-    const request=async config=>{config={...config,baseURL:location.origin+'/server',headers:{'content-type':'application/json','x-native-auth':'PRIVATE_AUTH'}};
+    let request=async config=>{config={...config,baseURL:location.origin+'/server',headers:{'content-type':'application/json','x-native-auth':'PRIVATE_AUTH'}};
       if(config.method==='get'){config.params=config.data;config.data=undefined;}else config.data=JSON.stringify({...config.data,signature:'PRIVATE_SIGNATURE'});
       return (await config.adapter(config)).data;};
-    request.getUri=config=>config.baseURL+'/'+config.url.replace(/^\\//,'')+(config.params?'?'+new URLSearchParams(config.params):'');
+    request.getUri=config=>(/^https?:\\/\\//.test(config.url)?config.url:config.baseURL+'/'+config.url.replace(/^\\//,''))+(config.params?'?'+new URLSearchParams(config.params):'');
+    if(${legacyAxios}){
+      const modules=Object.assign({},...window.webpackJsonp.map(v=>v[1])),cache={};
+      window.testActualAxiosSources={};
+      const load=id=>{if(cache[id])return cache[id].exports;window.testActualAxiosSources[id]=modules[id].toString();const m=cache[id]={exports:{}};modules[id].call(m.exports,m,m.exports,load);return m.exports;};
+      load.o=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);load.d=(o,k,fn)=>Object.defineProperty(o,k,{enumerable:true,get:fn});
+      load.r=o=>{Object.defineProperty(o,'__esModule',{value:true});};load.n=m=>{const getter=m&&m.__esModule?()=>m.default:()=>m;load.d(getter,'a',getter);return getter;};
+      const axios=load('bc3a');request=axios.create({baseURL:location.origin+'/server/',headers:{'x-native-auth':'PRIVATE_AUTH'}});
+      request.interceptors.request.use(config=>{if(config.method==='get')config.params=config.data;else config.data.signature='PRIVATE_SIGNATURE';return config;});
+    }
+    window.testNativeRequest=request;
     const modules={d800:{d:function claim(data){return request({url:'/chat/grabred',method:'post',data});},
       j:function history(data){return request({url:'/chat/getChatLog',method:'get',data});}},b775:{a:request}};
     const load=name=>modules[name];load.m={};load.c={};window.webpackJsonp=[];
@@ -27,6 +38,7 @@ export async function fixture({slot=Date.parse('2030-01-01T19:00:00+07:00'),unti
     localStorage.setItem('auth','PRIVATE_TOKEN');
   </script>`;
   const server=http.createServer((req,res)=>{
+    if(req.url==='/vendor.js'){res.setHeader('content-type','application/javascript');res.end(readFileSync(new URL('./fixtures/legacy-axios.js',import.meta.url)));return;}
     if(req.url.startsWith('/server/chat/getChatLog')){
       historyRequests.push(req.url);res.setHeader('content-type','application/json');res.end(JSON.stringify({code:1,data:{list:history},token:'PRIVATE_TOKEN'}));return;
     }

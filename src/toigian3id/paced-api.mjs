@@ -15,12 +15,21 @@ export async function transmit(api,prepared,{origin,id,kind='claim',onStatus=()=
   validatePrepared(prepared,{origin,id,kind});const start=performance.now(),sentAt=Date.now();let response;
   const record={redId:id??null,sentAt:new Date(sentAt).toISOString(),httpStatus:null,applicationCode:null,
     applicationMessage:null,responseMs:null,failure:null};
+  const pathname=new URL(prepared.url).pathname;
+  record.requestPath=/^\/(?:server\/)?chat\/(grabred|getChatLog)\/?$/i.test(pathname)?pathname:'other-api-path';
   try{
     response=await api.fetch(prepared.url,{method:prepared.method,headers:prepared.headers,
       ...(prepared.body===null?{}:{data:Buffer.from(prepared.body)}),maxRetries:0,maxRedirects:0,failOnStatusCode:false,timeout:60000});
     record.httpStatus=response.status();record.responseMs=Math.round(performance.now()-start);
     record.retryAfterUntil=parseRetryAfter(response.headers()['retry-after'])??null;onStatus(record);
-    if(response.status()>=300&&response.status()<400){record.failure='REDIRECT_BLOCKED';return {record,body:null};}
+    if(response.status()>=300&&response.status()<400){
+      record.failure='REDIRECT_BLOCKED';
+      try{const target=new URL(response.headers().location,prepared.url);
+        record.redirect={sameOrigin:target.origin===origin,destinationKind:/captcha|challenge|verify/i.test(target.pathname)?'verification':
+          /login|signin|auth/i.test(target.pathname)?'login':/^\/mobile(?:\/|$)/i.test(target.pathname)?'frontend':'other'};
+      }catch{record.redirect={sameOrigin:null,destinationKind:'unavailable'};}
+      return {record,body:null};
+    }
     if(Number(response.headers()['content-length']??0)>524288){record.bodyState='too-large';return {record,body:null};}
     const bytes=await response.body();Object.assign(record,readBusinessResult(bytes));
     let body=null;if(kind==='history'&&bytes.length<=524288){try{body=JSON.parse(bytes.toString('utf8'));}catch{}}
@@ -65,6 +74,7 @@ export async function runPaced({ids,startAt,endAt=startAt+11000,send,intervalMs=
   await Promise.allSettled(tasks);
   report.outcome=report.requests.some(r=>r.applicationCode===1)?'confirmed-success':
     report.requests.some(r=>r.httpStatus===429||r.applicationCode===1049||r.noticeCategory==='rate-limit')?'rate-limited':
+    report.requests.some(r=>r.failure==='REDIRECT_BLOCKED')?'redirect-blocked':
     !report.requests.length?'not-attempted':report.requests.some(r=>r.state==='unknown')?'unknown-no-response':'not-confirmed';
   return report;
 }

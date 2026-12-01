@@ -1,0 +1,12 @@
+{
+  "build": "toigian3id",
+  "release": "1.0.1",
+  "testsPassed": 28,
+  "liveTargetTested": false,
+  "nativeWindowsTested": false,
+  "regressions": [
+    "Legacy Axios getUri omits baseURL",
+    "Legacy Axios retains transformed GET data"
+  ],
+  "sha256": "f36d7f87641869c58e7348f7732e9a8579b6aa271682629609e06e947965dc6e"
+}

@@ -97,3 +97,24 @@ test('one running browser advances from its real first ID to HTTP mode, closes c
     assert.equal(ids.anchorFor(nextSlot(later)).redId,'14377');assert.ok(!JSON.stringify(second).includes('PRIVATE_'));
   }finally{clearInterval(tick);await f.close();}
 });
+test('the actual legacy Axios bundle omits baseURL from getUri but preparation targets the native /server endpoint',{timeout:10000},async()=>{
+  const f=await fixture({legacyAxios:true});try{
+    assert.equal(await f.page.evaluate(()=>window.testNativeRequest.getUri({url:'/chat/grabred'})),'/chat/grabred');
+    const prepared=await f.session.prepare('claim','14377');
+    assert.equal(new URL(prepared.url).pathname,'/server/chat/grabred');assert.equal(f.claims.length,0);
+    const {record}=await transmit(f.context.request,prepared,{origin:f.origin,id:'14377'});
+    assert.equal(record.applicationCode,1);assert.equal(record.requestPath,'/server/chat/grabred');assert.equal(f.claims.length,1);
+  }finally{await f.close();}
+});
+test('legacy Axios retains transformed GET data; history preparation keeps query parameters and sends no body',{timeout:10000},async()=>{
+  const f=await fixture({legacyAxios:true});try{
+    f.session.roomGroupId='ROOM';f.history([row('14377')]);
+    const retained=await f.page.evaluate(()=>window.testNativeRequest({url:'/chat/getChatLog',method:'get',data:{group_id:'ROOM',limit:100},
+      adapter:config=>Promise.resolve({data:{bodyType:typeof config.data},status:200,headers:{},config})}));
+    assert.equal(retained.data.bodyType,'string');
+    const prepared=await f.session.prepare('history');assert.equal(prepared.body,null);
+    assert.equal(new URL(prepared.url).pathname,'/server/chat/getChatLog');assert.equal(new URL(prepared.url).searchParams.get('group_id'),'ROOM');
+    const {record,body}=await transmit(f.context.request,prepared,{origin:f.origin,kind:'history'});
+    assert.equal(record.applicationCode,1);assert.equal(body.data.list[0].data.red_id,'14377');assert.equal(f.historyRequests.length,1);
+  }finally{await f.close();}
+});

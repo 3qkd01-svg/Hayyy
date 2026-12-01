@@ -73,6 +73,7 @@ export async function verifyRound(session,ledger,startAt,{cancelled=()=>false,at
       result.state='verification-blocked';break;
     }
   }
+  if(result.attempts.length&&result.attempts.every(v=>v.state==='preparation-failed'))result.state='preparation-failed';
   log(result.state==='confirmed'?'ID THAT DA DOI CHIEU: '+result.confirmedIds[0]:'CHUA CHOT ID: '+result.state+'; phien sau se cho tin that.');
   return result;
 }
@@ -80,7 +81,7 @@ export async function runRound(session,{startAt,ledger,bootstrap=false,cancelled
   reloadLeadMs=180000,verifyDelayMs=11000,verificationDelays=[0,5000,15000],bootstrapWaitMs=60000,
   pollMs=250,recoveryGraceMs=12000,log=console.log}={}){
   checkSlot(startAt);const {page,origin}=session,anchor=bootstrap?null:ledger.anchorFor(startAt),mode=anchor?'timed-api':'live-bootstrap';
-  const report={version:1,build:'toigian3id',release:'1.0.0',startedAt:new Date(Date.now()).toISOString(),mode,
+  const report={version:1,build:'toigian3id',release:'1.0.1',startedAt:new Date(Date.now()).toISOString(),mode,
     window:{startAt,sendDeadline:startAt+(anchor?11000:bootstrapWaitMs),enterChatAt:anchor?null:startAt-leadMs},
     anchor,ids:anchor?predictedIds(anchor.redId,ledger.seen()):[],predictionVerifiedBeforeSend:false,
     navigation:[],observation:null,verification:null,api:null,outcome:'not-attempted',endReason:null,
@@ -147,8 +148,8 @@ export async function runRound(session,{startAt,ledger,bootstrap=false,cancelled
       // The first round establishes one real ID; no three-ID prediction exists yet.
       const {record}=await send(prepared,chosen.redId);applyBackoff(session,record);
       report.api={intervalMs:null,maximumRequests:1,requests:[{number:1,...record}],outcome:record.applicationCode===1?'confirmed-success':
-        record.applicationCode===1049||record.httpStatus===429?'rate-limited':record.failure?'unknown-no-response':'not-confirmed'};
-      report.outcome=report.api.outcome;report.endReason='bootstrap-response-finished';
+        record.applicationCode===1049||record.httpStatus===429?'rate-limited':record.failure==='REDIRECT_BLOCKED'?'redirect-blocked':record.failure?'unknown-no-response':'not-confirmed'};
+      report.outcome=report.api.outcome;report.endReason=record.failure==='REDIRECT_BLOCKED'?'redirect-blocked':'bootstrap-response-finished';
       report.verification={state:'confirmed-live',confirmedIds:[chosen.redId],source:chosen.source};
     }
   }catch(error){report.endReason=stopped()?'user-stopped':[

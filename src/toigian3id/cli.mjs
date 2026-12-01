@@ -47,7 +47,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     persistence=createLoginPersistence({root:base,context,page,target,restoreStatus:stored?'loaded':saved.status});session.persistence=persistence;
     stage='cpu-helper';cpu=await createCpuBoost({browser});session.cpuBoost=cpu;
     page.on('close',stop);browser.on('disconnected',stop);
-    console.log('toigian3id 1.0.0: phien dau cho ID that; phien sau du doan 3 ID chua xuat hien.');
+    console.log('toigian3id 1.0.1: phien dau cho ID that; phien sau du doan 3 ID chua xuat hien.');
     console.log('Moi 100ms: 1 lenh/ID; toi da 3 lenh. Dung gui moi o giay 11, hoac som khi thanh cong/bi gioi han.');
     console.log('ID du doan CHUA DUOC XAC NHAN. Khong doi chieu duoc thi phien sau cho tin that lai.');
     console.log('Tu dang nhap/xac minh tren web. Cho toi da 120 giay sau buoc mo trang.');
@@ -74,7 +74,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
       console.log('Da ve trang chu.');startAt=nextSlot(Math.max(startAt,Date.now()));
     }
   }catch(error){if(!signal.aborted){
-    failure=startupDiagnostic(error,{stage,selection:browserChoice});failure.build='toigian3id';console.error('DUNG ['+failure.stage+']: '+failure.errorCode);
+    failure=startupDiagnostic(error,{stage,selection:browserChoice});failure.build='toigian3id';failure.release='1.0.1';console.error('DUNG ['+failure.stage+']: '+failure.errorCode);
     const hint=startupHint(failure.errorCode,failure.stage);if(hint)console.error(hint);
     try{await writeJson(join(base,'reports','startup-error.json'),failure);console.error('Bao cao loi: reports/startup-error.json');}
     catch{console.error('Khong ghi duoc bao cao. Kiem tra quyen ghi thu muc.');}

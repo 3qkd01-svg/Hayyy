@@ -1,0 +1,36 @@
+✔ preparation makes no claim; direct HTTP retains native authentication, body and cookies (918.844675ms)
+✔ first round waits for a real eligible ID and makes exactly one bootstrap claim (1559.285274ms)
+✔ later round sends three forecast IDs without joining chat and anchors only the real history ID (1675.126534ms)
+✔ HTTP success with no matching timestamped chat history cannot advance the next anchor (1693.462387ms)
+✔ a connection reset never silently retries a direct HTTP claim (479.973875ms)
+✔ an HTTP redirect is reported without transmitting the claim to another URL (448.602857ms)
+✔ a full real HTTP window stays below 330 claims, stops new sends at second 11 and verifies afterward (12467.473837ms)
+✔ one running browser advances from its real first ID to HTTP mode, closes chat and confirms the next ID (3173.41133ms)
+✔ the actual legacy Axios bundle omits baseURL from getUri but preparation targets the native /server endpoint (481.933972ms)
+✔ legacy Axios retains transformed GET data; history preparation keeps query parameters and sends no body (482.924801ms)
+✔ CLI needs no bot/config file and restores its saved URL and cookies on the next run (2130.529498ms)
+✔ a missing browser gives a safe startup report and releases the local lock (7.479413ms)
+✔ browser discovery falls back from missing Edge to Chrome without losing launch settings (0.767246ms)
+✔ unknown startup exceptions never put raw keys, cookies or URLs in diagnostics (0.239161ms)
+✔ three positive successors skip only confirmed IDs and preserve large exact integers (2.91234ms)
+✔ attempts are not confirmations; lower real IDs replace a higher older anchor (15.436131ms)
+✔ two real IDs in one slot stay ambiguous and a missing slot never advances the anchor (2.754902ms)
+✔ history must contain the right message type, time window and eligible group (0.764753ms)
+✔ a corrupted ledger fails before planning new remote attempts (5.398237ms)
+✔ the full window sends exactly three concurrent requests per tick and stops before second 11 (10.263441ms)
+✔ late execution skips missed ticks rather than creating a catch-up burst (0.708588ms)
+✔ a server reply stops new groups: confirmed-success 1 (0.289506ms)
+✔ a server reply stops new groups: rate-limited 1049 (0.226571ms)
+✔ a server reply stops new groups: rate-limited null (0.307433ms)
+✔ a server reply stops new groups: server-backoff 1054 (0.330688ms)
+✔ a server reply stops new groups: login-or-verification-required null (0.231719ms)
+✔ a later successful in-flight reply remains successful after an earlier limit notice (0.408506ms)
+✔ prepared authentication is bound to origin, ID and a short validity period (0.883121ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23986.953907
