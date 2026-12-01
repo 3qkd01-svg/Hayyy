@@ -1,0 +1,72 @@
+TOIGIAN3ID 1.0.0 - BAN RIENG, KHONG GHI DE TOIGIAN CU
+
+1. Windows Server 2019: can Node.js 22+ va Microsoft Edge hoac Chrome.
+   Giai nen, mo start.cmd. Chon link HTTPS va trinh duyet; tu dang nhap,
+   xu ly CAPTCHA/OTP tren trang trong 120 giay. Khong gui mat khau/cookie
+   cho nguoi khac. Khong co vuot CAPTCHA hay vuot gioi han may chu.
+
+2. Lich 11, 13, 15, 17, 19, 21 gio Ha Noi; het ngay sang 11h ngay sau.
+   Hien gio hien tai va phien tiep. Tai lai trang o phut 57 neu chuong
+   trinh chay du som. Khong tai bu khi da gan gio phat.
+
+3. PHIEN DAU MOI LAN KHOI DONG: vao chat truoc 15 giay, doi mot thong
+   bao chat_red that, du dieu kien khong nap/cuoc. Bo ID da xac nhan.
+   Luu ID that lam moc va gui MOT yeu cau mo cho ID do. Khong doan ID
+   cho phien dau. Cho tin toi da 60 giay sau moc gio. Co khoi phuc chat
+   gioi han khi mat ket noi. Neu khong lay duoc moc thi phien sau van
+   cho tin that.
+
+4. PHIEN SAU co moc xac nhan lien ke: khong vao phong chat, chuyen ve
+   trang chu va dong ket noi chat da nhan dien. Phut 59 kiem tra phien;
+   truoc moc gio 1 giay, dung thu vien goc cua trang de chuan bi yeu cau
+   va chu ky. Khong gui lenh mo trong buoc chuan bi. Trinh duyet van
+   can mo de duy tri dang nhap/chuan bi; lenh mo gui bang HTTP tu Node.
+
+5. Vi du ID that truoc la 14376: danh sach du kien 14377,14378,14379.
+   Neu 14378 da xac nhan xuat hien, danh sach la 14377,14379,14380.
+   Chi lay 3 ID CHUA XAC NHAN ke tiep. Khong dung -1. Khong coi du doan
+   la ID that. ID chi moi gui thu, timeout, code 1049 hay HTTP 200 khong
+   duoc them vao danh sach da xuat hien.
+
+6. Tu giay 00: moi 100ms khoi tao cung mot luot toi da 3 yeu cau,
+   moi ID mot yeu cau. Ngung gui MOI tai giay 11 (toi da 110 luot,
+   330 yeu cau neu chua co dieu kien dung som). Neu may bi tre, bo qua
+   luot da lo, khong gui don de bu. Khong dam bao Windows chay dung
+   00.000 hay cac yeu cau den may chu cung mot thoi diem.
+
+7. DUNG SOM khi co code 1, code 1049/HTTP 429, may chu ban/yeu cau
+   cho lai, loi dang nhap/xac minh, chuyen huong API. Ton trong
+   Retry-After. Khong doi tai khoan/IP de ne gioi han. Yeu cau dang
+   cho van duoc doc toi da 60 giay moi yeu cau; khong huy de bao
+   nham la that bai. Khong tu thu lai o tang HTTP (maxRetries=0),
+   khong di theo redirect (maxRedirects=0).
+
+8. TU GIAY 11: doi chieu bang API lich su chat, khong can vao phong
+   chat. Toi da 3 lan doc co gian cach; neu bi gioi han thi doi theo
+   thoi gian may chu/chuong trinh yeu cau. Chi nhan ID tu chat_red du
+   dieu kien co truong time thuoc DUNG khung gio dang kiem tra.
+   Mot ID duy nhat -> moc phien sau. Nhieu ID, thieu time, lich su
+   khong con bao do, API loi -> CHUA XAC NHAN; phien sau cho tin that.
+   Khong lay ID lon nhat, khong lay ID du doan de tu tang moc.
+
+9. Sau khi hoan tat va doc cac phan hoi dang cho, giu 5 phut, ve trang
+   chu va cho phien tiep. CPU trinh duyet AboveNormal trong moi khung
+   tu truoc gio 30 giay den sau gio 60 giay; tu khoi phuc. Khong ep xung
+   va khong thay doi CPU affinity.
+
+10. link-login: link luu. cookie-tai-khoan: phien dang nhap cua ban.
+    private: ID da xac nhan va danh sach phien da gui; khong xoa khi
+    muon tranh lap phien. reports: bao cao khong chua header/body yeu
+    cau, cookie hay token. Co khoa ngan chay hai ban trong cung thu muc.
+    Khong chay chung tai khoan voi ban cu trong luc thu nghiem.
+
+11. Nhan Enter/Ctrl+C de ngung tao yeu cau moi. Co the can cho cac
+    yeu cau dang gui ket thuc de ghi dung trang thai. Mo lai chuong
+    trinh se cho ID that lai o phien dau; ID da xac nhan van duoc luu.
+
+GIOI HAN: +1/+2/+3 khong bao dam la ID phien sau. Chua co API doc
+chi tiet mot ID truoc khi phat duoc xac minh. Thu vien trang co the
+thay doi, chu ky co the het han, hoac may chu bat buoc ket noi chat;
+neu vay ban nay khong the bao dam gui thanh cong tu trang chu.
+Ban nay duoc kiem thu bang may chu mo phong, khong phai cam ket
+da nhan that tren trang dich hay da thu tren Windows Server 2019.

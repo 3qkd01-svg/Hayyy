@@ -1,0 +1,19 @@
+{
+  "build": "toigian3id",
+  "release": "1.0.0",
+  "tests": {
+    "passed": 26,
+    "failed": 0,
+    "target": "local mock HTTP/WebSocket with headless Chromium"
+  },
+  "liveTargetTested": false,
+  "nativeWindowsTested": false,
+  "sha256": "ae0b66f4d7720b7432a684a1fc539731b2872b86059ea28d9b333e5fe431bbde",
+  "requestIntervalMs": 100,
+  "maximumIds": 3,
+  "sendWindowMs": 11000,
+  "maximumRequests": 330,
+  "firstRound": "one real-ID request after live notification",
+  "stopOnRateLimit": true,
+  "unconfirmedPredictionAdvancesAnchor": false
+}

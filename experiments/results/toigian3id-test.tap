@@ -1,0 +1,34 @@
+✔ preparation makes no claim; direct HTTP retains native authentication, body and cookies (897.101082ms)
+✔ first round waits for a real eligible ID and makes exactly one bootstrap claim (1528.329473ms)
+✔ later round sends three forecast IDs without joining chat and anchors only the real history ID (1707.880689ms)
+✔ HTTP success with no matching timestamped chat history cannot advance the next anchor (1694.315677ms)
+✔ a connection reset never silently retries a direct HTTP claim (506.590476ms)
+✔ an HTTP redirect is reported without transmitting the claim to another URL (446.441998ms)
+✔ a full real HTTP window stays below 330 claims, stops new sends at second 11 and verifies afterward (12470.704264ms)
+✔ one running browser advances from its real first ID to HTTP mode, closes chat and confirms the next ID (3151.774315ms)
+✔ CLI needs no bot/config file and restores its saved URL and cookies on the next run (1900.99266ms)
+✔ a missing browser gives a safe startup report and releases the local lock (5.116603ms)
+✔ browser discovery falls back from missing Edge to Chrome without losing launch settings (0.343338ms)
+✔ unknown startup exceptions never put raw keys, cookies or URLs in diagnostics (0.163297ms)
+✔ three positive successors skip only confirmed IDs and preserve large exact integers (2.838298ms)
+✔ attempts are not confirmations; lower real IDs replace a higher older anchor (20.261756ms)
+✔ two real IDs in one slot stay ambiguous and a missing slot never advances the anchor (5.535664ms)
+✔ history must contain the right message type, time window and eligible group (1.395654ms)
+✔ a corrupted ledger fails before planning new remote attempts (5.333058ms)
+✔ the full window sends exactly three concurrent requests per tick and stops before second 11 (9.665319ms)
+✔ late execution skips missed ticks rather than creating a catch-up burst (0.547596ms)
+✔ a server reply stops new groups: confirmed-success 1 (0.193492ms)
+✔ a server reply stops new groups: rate-limited 1049 (0.13322ms)
+✔ a server reply stops new groups: rate-limited null (0.194162ms)
+✔ a server reply stops new groups: server-backoff 1054 (0.108363ms)
+✔ a server reply stops new groups: login-or-verification-required null (0.076776ms)
+✔ a later successful in-flight reply remains successful after an earlier limit notice (0.233963ms)
+✔ prepared authentication is bound to origin, ID and a short validity period (0.638993ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22935.818668
