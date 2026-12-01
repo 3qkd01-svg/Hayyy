@@ -8,5 +8,11 @@
     "Legacy Axios getUri omits baseURL",
     "Legacy Axios retains transformed GET data"
   ],
-  "sha256": "f36d7f87641869c58e7348f7732e9a8579b6aa271682629609e06e947965dc6e"
+  "sha256": "f36d7f87641869c58e7348f7732e9a8579b6aa271682629609e06e947965dc6e",
+  "installer": {
+    "parserForms": 3,
+    "filesReadBack": 23,
+    "corruptZipBlocked": true,
+    "nativeWindowsLaunchTested": false
+  }
 }
