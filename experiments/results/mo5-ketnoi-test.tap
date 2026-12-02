@@ -1,0 +1,45 @@
+✔ failed token recovers before the real envelope even while history remains hung (5885.737023ms)
+✔ healthy chat is retained despite slow history, with no extra token requests from warming (4812.241389ms)
+✔ a failed initial page connection produces a sanitized startup network report (1597.160518ms)
+✔ a failed token does not wait behind a hanging history request (1.698861ms)
+✔ a token in flight and a document in flight protect their own bootstrap work (0.222856ms)
+✔ a successful token leaves time for the socket handshake before recovery (1.252628ms)
+✔ token rate limits preserve Retry-After and notify the claim cooldown (0.288295ms)
+✔ application-level token limits are not treated as a working connection (0.613244ms)
+✔ HTTP phase measurements omit unavailable values and export no request objects (0.53732ms)
+✔ packet times retain second precision and reject timezone-ambiguous strings (1.332544ms)
+✔ five actual-ID requests are concurrent, authenticated and source-verified without UI clicks (3956.061452ms)
+✔ a changed outgoing red_id is blocked before any claim reaches the server (2337.013444ms)
+✔ a direct event callback without its original WebSocket frame cannot authorize a claim (2585.340093ms)
+✔ invalid IDs and deposit-restricted events are ignored before selecting one valid ID (2478.154103ms)
+✔ large string IDs stay exact instead of being rounded through Number conversion (2456.89017ms)
+✔ duplicate events and a later envelope cannot start a second burst (2705.259888ms)
+✔ the same browser sends five in the next slot while skipping an already recorded chat ID (4205.21831ms)
+✔ an unavailable native module does not invent an API request (2179.588168ms)
+✔ no live envelope means zero claim requests (2269.784661ms)
+✔ rate limit responses do not produce another batch and a success remains successful (2454.813434ms)
+✔ an existing server cooldown prevents a new batch (2196.784758ms)
+✔ HTTP 429 respects Retry-After and never schedules another group of five (2577.432042ms)
+✔ connection resets never retransmit the five requests in three independent browser runs (6694.254739ms)
+✔ forwarding preserves browser authentication headers/cookies and applies response cookies (2285.142348ms)
+✔ an API redirect is blocked without sending a second POST to the new address (2295.955685ms)
+✔ a failed durable reservation prevents sending (2157.103874ms)
+✔ entry remains fifteen seconds before the scheduled hour (16684.919734ms)
+✔ a failed initial chat token recovers before dispatch without duplicating requests (4724.293736ms)
+✔ CLI needs no bot/config file and restores its saved URL and cookies on the next run (1527.533853ms)
+✔ a missing browser gives a safe startup report and releases the local lock (4.978616ms)
+✔ browser discovery falls back from missing Edge to Chrome without losing launch settings (0.469218ms)
+✔ unknown startup exceptions never put raw keys, cookies or URLs in diagnostics (0.17903ms)
+✔ IDs must be positive exact integers; large string IDs remain exact (1.090194ms)
+✔ Hanoi schedule advances automatically including overnight rollover (0.19857ms)
+✔ the local ledger survives restart and prevents repeating either the round or the observed ID (11.462071ms)
+✔ a corrupted reservation file fails before allowing another remote attempt (1.967917ms)
+✔ only one process can own the same application folder (1.967637ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67986.179614

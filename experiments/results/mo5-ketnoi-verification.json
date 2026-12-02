@@ -1,0 +1,15 @@
+{
+  "build": "mo5trong1",
+  "release": "1.1.0-ketnoi",
+  "testsPassed": 37,
+  "unchangedBaselineFiles": 20,
+  "claimEngineIdenticalToBaseline": true,
+  "maximumClaimsPerActualId": 5,
+  "chatLeadMs": 15000,
+  "defaultRecoveryGraceMs": 3000,
+  "historyBlocksRecovery": false,
+  "preconnectIsAdvisory": true,
+  "liveTargetTested": false,
+  "nativeWindowsTested": false,
+  "sha256": "0941e03aba2f690d89078c0139c170df64a589f3943a8bd33dd3dbedbdac3812"
+}

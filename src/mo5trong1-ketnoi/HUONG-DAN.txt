@@ -1,0 +1,95 @@
+MO5TRONG1 KET NOI 1.1.0 - TOI UU KET NOI TREN NEN MO5TRONG1
+
+LUONG MO GIU NGUYEN: cho ID that tu WebSocket, gui toi da 5 yeu cau
+mo dong thoi cho CUNG ID. Khong du doan ID, khong gui vong 100ms.
+Cac tep native-burst, browser-policy, core va 13 helper goc khong doi.
+
+PHAN KET NOI MOI:
+- Vao chat truoc 15 giay; van tai lai trang phut 57 khi chay du som.
+- Gui goi y preconnect cho trang va DNS-prefetch cho mien socket da
+  biet truoc luc vao chat 5 giay. Day chi la goi y cua trinh duyet,
+  khong goi them getToken/getChatLog va khong bao dam nhanh hon.
+- Neu chua co ket noi: grace mac dinh 3 giay thay vi 12 giay.
+  Van cho token/trang chinh dang tai; token loi cho them 250ms,
+  token thanh cong cho 1.5 giay de WebSocket bat tay. Khong de lich
+  su chat dang treo chan viec khoi phuc token/socket da hong.
+- Khong reload khi chat van nhan tin binh thuong, du lich su cham.
+  Khoi phuc bang dieu huong goc, toi da 3 lan, cach nhau it nhat
+  15 giay. Ton trong Retry-After va gioi han may chu.
+- Probe san sang duoc gioi han thoi gian, tranh cho vo han.
+
+BAO CAO:
+- connection.bootstrap.requests: trang/token/history; DNS, ket noi,
+  TLS, cho phan hoi, tong thoi gian va ma HTTP/loi. Khong luu URL
+  day du, header, cookie, token hay body.
+- connection.startup: thoi gian mo trang va cho dang nhap.
+  Neu khong mo/dang nhap duoc, xem reports/startup-error.json.
+- connection.nodeLoop va browserTasks: do nghe xu ly tren VPS.
+  Khong tao them luong CDP de nhan/parse tat ca tin chat.
+- observation.serverAt: thoi gian ma goi tin chat cung cap, neu co.
+  Co the chi chinh xac den giay; chua xac minh la gio phat that.
+  packetTimeToNodeMs khong tu chung minh la do tre duong mang.
+- TTFB gom thoi gian truyen va xu ly may chu, khong chi do mang.
+
+Dong ban cu truoc khi chay. Co the chep hai thu muc link-login va
+cookie-tai-khoan cua ban cu sang ban nay de giu link/phien; trang co
+quyen yeu cau dang nhap/xac minh lai. Khong gui hai thu muc do cho
+nguoi khac. Khong thay doi affinity, ep xung hay cau hinh mang Windows.
+CPU AboveNormal va cac chuc nang luu dang nhap/lich giu nhu ban goc.
+Chua bao dam khac phuc duoc may chu qua tai hoac duong truyen cham.
+Ban nay can thu tren VPS de doi chieu bao cao truoc/sau.
+
+HUONG DAN BAN NEN (phan con lai):
+
+mo5trong1 KET NOI 1.1.0 - MO 5 YEU CAU TREN MOT ID THAT TU CHAT
+
+1. Windows Server 2019 x64, Node.js 22+ va Edge/Chrome.
+   Dong cac chuong trinh PA1 cu. Giai nen vao thu muc rieng va mo start.cmd.
+   Nhap link HTTPS; chon Edge, Chrome hoac tep EXE portable.
+   Tu dang nhap va xac minh tren trang trong 120 giay sau buoc mo trang.
+
+2. Khong su dung bot Telegram, token bot, agent.json hay may dieu phoi.
+   Luu link trong link-login; cookie/localStorage trong cookie-tai-khoan.
+   Co the chep DUNG hai thu muc dang nhap cua ban tu ban cu sang thu muc nay.
+   May chu co the yeu cau dang nhap/xac minh lai. Khong chia se thu muc cookie.
+
+3. Tu chon phien SAP TOI 11/13/15/17/19/21 gio Ha Noi, het ngay chuyen ngay sau.
+   Reload mot lan phut 57; vao chat truoc 15 giay. Giu chat 5 phut sau khi
+   phien ket thuc, roi ve trang chu. Dung mot tab trong suot lich.
+   Lan dau co buoc vao chat lam nong sau dang nhap, roi ve trang chu cho gio.
+   Giam anh/video trang tri va tin chat thuong; giu tin hong bao va xac minh.
+   AboveNormal tu truoc gio phat 30 giay den sau 60 giay, khong ep xung.
+
+4. Chi chon HONG BAO MOI DAU TIEN trong cua so 60 giay cua moi phien.
+   ID lay tu su kien chat_red vua nhan qua WebSocket trong phien dang nhap.
+   Kiem tra ID so duong hop le; khong doan +1/+2, khong lay tu lich su/DOM.
+   Su kien yeu cau nap/cuoc khac 0 bi bo qua.
+   Moi request phai khop ID da quan sat; lech ID thi chan va ghi bao cao.
+   Gui mot dot toi da 5 API dong thoi cho CUNG ID, khong bam nut Mo giao dien.
+   Module goc cua trang tao request, cookie, chu ky va xac thuc.
+   Chuong trinh chuyen tiep request nay voi maxRetries=0 va maxRedirects=0,
+   tranh trinh duyet tu gui lai POST khi dut ket noi. Body/ID duoc giu nguyen.
+   API tra chuyen huong: chan, khong gui body sang dia chi khac.
+   Cau truc trang thay doi hoac chua dang nhap: khong tu doan cach gui.
+   Dong thoi la tao ca 5 request khong cho request truoc tra loi;
+   duong mang/may chu co the tiep nhan chung o cac thoi diem khac nhau.
+
+5. Ghi y dinh gui vao private truoc dot API. Mot phien/ID da gui se khong
+   tu gui lai khi khoi dong lai CUNG thu muc. Loi ghi tep: khong gui.
+   Moi dot toi da 5; khong lap them dot sau loi hay timeout.
+   Ton trong rate-limit/cooldown. 5 request khong bao dam nhan thanh cong.
+   Cho phan hoi API toi da khoang 60 giay. Co ma 1 thi ghi confirmed-success;
+   timeout/khong doc duoc phan hoi: unknown-no-response, khong tu ket luan.
+
+6. Bao cao trong reports/mo5trong1-*.json: ID da nhan, nguon su kien,
+   so request khop ID, so request bi chan, thoi diem gui va ma phan hoi.
+   Khong luu mat khau, cookie, chu ky, URL API co token hay body phan hoi goc.
+   Ket noi chat mat: cho 12 giay, thu reload co cooldown 15 giay, toi da 3 lan.
+   Khong reload sau khi da chon su kien hong bao/de gui API.
+
+7. Nhan Enter de dung; dong trinh duyet cung dung chuong trinh.
+   Neu mat dien/thoat bat thuong, chi xoa private/mo5trong1.lock sau khi
+   da chac chan tien trinh cu dung. Khong mo cung tai khoan o nhieu ban PA1.
+
+8. Kiem thu tren Chromium/web mo phong. Chua kiem thu nhan that tren trang
+   dich hoac khoi dong native Windows trong moi truong nay.
