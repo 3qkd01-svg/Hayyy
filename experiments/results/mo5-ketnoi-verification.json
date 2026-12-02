@@ -11,5 +11,11 @@
   "preconnectIsAdvisory": true,
   "liveTargetTested": false,
   "nativeWindowsTested": false,
-  "sha256": "0941e03aba2f690d89078c0139c170df64a589f3943a8bd33dd3dbedbdac3812"
+  "sha256": "0941e03aba2f690d89078c0139c170df64a589f3943a8bd33dd3dbedbdac3812",
+  "installer": {
+    "parserForms": 3,
+    "extractedFiles": 27,
+    "corruptArchiveBlocked": true,
+    "nativeWindowsLaunchTested": false
+  }
 }
