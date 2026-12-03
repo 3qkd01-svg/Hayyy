@@ -1,10 +1,21 @@
-MO5TRONG1 KET NOI 1.1.0 - TOI UU KET NOI TREN NEN MO5TRONG1
+MO5TRONG1 KET NOI 1.1.1 - TOI UU KET NOI TREN NEN MO5TRONG1
 
 LUONG MO GIU NGUYEN: cho ID that tu WebSocket, gui toi da 5 yeu cau
 mo dong thoi cho CUNG ID. Khong du doan ID, khong gui vong 100ms.
 Cac tep native-burst, browser-policy, core va 13 helper goc khong doi.
 
-PHAN KET NOI MOI:
+KHOI DONG MOI:
+- Lan dau mac dinh link:
+  https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/chatRoom?firstBackPath=%2Flottery%2F32
+- Enter de giu link dang hien; nhap link HTTPS khac neu can. Link da
+  luu duoc uu tien o lan chay sau. Phien dang nhap van gan voi domain.
+- Tu dong dung Chrome, khong hoi chon trinh duyet hay cho Enter.
+  Tu tim Chrome cai san hoac chrome.exe portable trong chrome-win64.
+  Thieu Chrome thi bao loi; khong tu chuyen sang Edge.
+- Khung noi dung trang 400x900 CSS pixel. Khung vien/thanh dia chi
+  Chrome ben ngoai co the lon hon. User-Agent van la Chrome may tinh.
+
+PHAN KET NOI:
 - Vao chat truoc 15 giay; van tai lai trang phut 57 khi chay du som.
 - Gui goi y preconnect cho trang va DNS-prefetch cho mien socket da
   biet truoc luc vao chat 5 giay. Day chi la goi y cua trinh duyet,
@@ -41,11 +52,11 @@ Ban nay can thu tren VPS de doi chieu bao cao truoc/sau.
 
 HUONG DAN BAN NEN (phan con lai):
 
-mo5trong1 KET NOI 1.1.0 - MO 5 YEU CAU TREN MOT ID THAT TU CHAT
+mo5trong1 KET NOI 1.1.1 - MO 5 YEU CAU TREN MOT ID THAT TU CHAT
 
-1. Windows Server 2019 x64, Node.js 22+ va Edge/Chrome.
+1. Windows Server 2019 x64, Node.js 22+ va Google Chrome.
    Dong cac chuong trinh PA1 cu. Giai nen vao thu muc rieng va mo start.cmd.
-   Nhap link HTTPS; chon Edge, Chrome hoac tep EXE portable.
+   Enter de dung link mac dinh/da luu, hoac nhap link HTTPS moi. Chrome tu mo.
    Tu dang nhap va xac minh tren trang trong 120 giay sau buoc mo trang.
 
 2. Khong su dung bot Telegram, token bot, agent.json hay may dieu phoi.
@@ -81,10 +92,11 @@ mo5trong1 KET NOI 1.1.0 - MO 5 YEU CAU TREN MOT ID THAT TU CHAT
    Cho phan hoi API toi da khoang 60 giay. Co ma 1 thi ghi confirmed-success;
    timeout/khong doc duoc phan hoi: unknown-no-response, khong tu ket luan.
 
-6. Bao cao trong reports/mo5trong1-*.json: ID da nhan, nguon su kien,
+6. Bao cao trong reports/mo5trong1-ketnoi-*.json: ID da nhan, nguon su kien,
    so request khop ID, so request bi chan, thoi diem gui va ma phan hoi.
    Khong luu mat khau, cookie, chu ky, URL API co token hay body phan hoi goc.
-   Ket noi chat mat: cho 12 giay, thu reload co cooldown 15 giay, toi da 3 lan.
+   Ket noi chat mat: grace 3 giay; cho token dang chay va bat tay socket,
+   thu reload co cooldown 15 giay, toi da 3 lan. Lich su treo khong chan khoi phuc.
    Khong reload sau khi da chon su kien hong bao/de gui API.
 
 7. Nhan Enter de dung; dong trinh duyet cung dung chuong trinh.

@@ -12,6 +12,8 @@ import {createCpuBoost} from './legacy/cpu-boost.mjs';
 import {launchBrowser,startupDiagnostic,startupHint} from './browser-start.mjs';
 
 const root=fileURLToPath(new URL('./',import.meta.url));
+export const DEFAULT_LINK='https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/chatRoom?firstBackPath=%2Flottery%2F32';
+export const VIEWPORT={width:400,height:900};
 async function waitUntil(at,signal){while(Date.now()<at){if(signal.aborted)return;await delay(Math.max(1,Math.min(500,at-Date.now())),undefined,{signal}).catch(()=>{});}}
 
 export async function run({base=root,launch=options=>chromium.launch(options),io,
@@ -21,25 +23,14 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
   let browser,session,persistence,cpu,release,failure=null,stage='configuration',browserChoice=null;
   try{
     release=await acquireLock(join(base,'private'),'mo5trong1');
-    const saved=await loadSavedLogin(base),suggested=saved.url??'';
-    const entered=await rl.question(suggested?'Link HTTPS (Enter='+suggested+'): ':'Nhap link HTTPS trang web: ');
+    const saved=await loadSavedLogin(base),suggested=saved.url??DEFAULT_LINK;
+    const entered=await rl.question('Link HTTPS (Enter de giu '+suggested+'): ');
     const target=normalizeTargetUrl(entered,suggested),origin=new URL(target).origin,stored=savedStateFor(saved,target);
     const ledger=await openLedger(base,origin);
-    stage='browser-choice';
-    const choice=(await rl.question('Trinh duyet 1=Edge, 2=Chrome, 3=chon tep EXE [1]: ')).trim();
-    if(!['','1','2','3'].includes(choice))throw Error('BROWSER_EXE_INVALID');
-    browserChoice=choice==='3'?'custom':choice==='2'?'chrome':'msedge';
-    const open=path=>launchBrowser({launch,selection:browserChoice,base,executablePath:path});
-    const path=browserChoice==='custom'?await rl.question('Duong dan day du den chrome.exe/msedge.exe: '):undefined;
-    stage='browser-launch';
-    try{const opened=await open(path);browser=opened.browser;browserChoice=opened.selection;}
-    catch(error){
-      if(error.message!=='BROWSER_NOT_FOUND'||browserChoice==='custom')throw error;
-      console.log(startupHint(error.message,stage));
-      const path=(await rl.question('Duong dan tep EXE (Enter de dung): ')).trim();if(!path)throw error;
-      browserChoice='custom';browser=(await open(path)).browser;
-    }
-    stage='browser-context';const settings={viewport:null,serviceWorkers:'block',acceptDownloads:false};let context;
+    browserChoice='chrome';stage='browser-launch';
+    console.log('Tu dong dung Google Chrome; khung trang 400x900.');
+    browser=(await launchBrowser({launch,selection:'chrome',allowFallback:false,base})).browser;
+    stage='browser-context';const settings={viewport:{...VIEWPORT},serviceWorkers:'block',acceptDownloads:false};let context;
     try{context=await browser.newContext({...settings,...(stored?{storageState:stored}:{})});}
     catch(error){if(!stored)throw error;console.log('Phien luu khong nap duoc; se dang nhap lai.');context=await browser.newContext(settings);}
     stage='browser-page';const page=await context.newPage();
@@ -47,7 +38,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     persistence=createLoginPersistence({root:base,context,page,target,restoreStatus:stored?'loaded':saved.status});session.persistence=persistence;
     stage='cpu-helper';cpu=await createCpuBoost({browser});session.cpuBoost=cpu;
     page.on('close',stop);browser.on('disconnected',stop);
-    console.log('mo5trong1 KET NOI 1.1.0: 1 tab; ID that tu chat; toi da 5 API dong thoi cho mot ID moi phien.');
+    console.log('mo5trong1 KET NOI 1.1.1: Chrome; 400x900; ID that tu chat; toi da 5 API/mot ID/phien.');
     console.log('Tu dang nhap/xac minh tren web. Cho toi da 120 giay sau buoc mo trang.');
     stage='web-navigation';session.startup={navigationStartedAt:Date.now(),navigationMs:null,loginWaitMs:null};const navigationMono=performance.now();
     try{await page.goto(target,{waitUntil:'domcontentloaded',timeout:60000});}
@@ -74,9 +65,9 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
       console.log('Da ve trang chu.');startAt=nextSlot(Math.max(startAt,Date.now()));
     }
   }catch(error){if(!signal.aborted){
-    failure=startupDiagnostic(error,{stage,selection:browserChoice});failure.release='1.1.0-ketnoi';console.error('DUNG ['+failure.stage+']: '+failure.errorCode);
+    failure=startupDiagnostic(error,{stage,selection:browserChoice});failure.release='1.1.1-ketnoi';console.error('DUNG ['+failure.stage+']: '+failure.errorCode);
     if(session?.connectionTracker)failure.connection={bootstrap:session.connectionTracker.snapshot(),startup:session.startup??null};
-    const hint=startupHint(failure.errorCode,failure.stage);if(hint)console.error(hint);
+    const hint=failure.errorCode==='BROWSER_NOT_FOUND'?'Khong tim thay Google Chrome. Cai Chrome hoac dat chrome.exe trong thu muc chrome-win64 canh chuong trinh.':startupHint(failure.errorCode,failure.stage);if(hint)console.error(hint);
     try{await writeJson(join(base,'reports','startup-error.json'),failure);console.error('Bao cao loi: reports/startup-error.json');}
     catch{console.error('Khong ghi duoc bao cao. Kiem tra quyen ghi thu muc.');}
   }}finally{

@@ -1,0 +1,16 @@
+{
+  "build": "mo5trong1",
+  "release": "1.1.1-ketnoi",
+  "startupTestsPassed": 5,
+  "viewport": {
+    "width": 400,
+    "height": 900
+  },
+  "automaticBrowser": "chrome",
+  "browserPrompt": false,
+  "edgeFallback": false,
+  "defaultLink": "https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/chatRoom?firstBackPath=%2Flottery%2F32",
+  "liveTargetTested": false,
+  "nativeWindowsTested": false,
+  "sha256": "7b4ac72d9f357e52af4c7458643c86a4ad24e80eaf5c56a1ef3ec35168a89447"
+}

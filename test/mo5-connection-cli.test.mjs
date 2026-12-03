@@ -8,7 +8,7 @@ import {run} from '../src/mo5trong1-ketnoi/cli.mjs';
 
 test('a failed initial page connection produces a sanitized startup network report',{timeout:10000},async t=>{
   t.mock.method(console,'log',()=>{});t.mock.method(console,'error',()=>{});
-  const answers=['https://auth.example.test/mobile/#/','1'];
+  const answers=['https://auth.example.test/mobile/#/'];
   const result=await run({base:await mkdtemp(join(tmpdir(),'mo5-connect-cli-')),loginTimeoutMs:150,
     io:{question:async()=>answers.shift(),close(){}},launch:async()=>{
       const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});

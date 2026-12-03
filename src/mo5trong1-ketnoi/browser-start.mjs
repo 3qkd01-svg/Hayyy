@@ -26,7 +26,7 @@ export function localErrorCode(error,stage){
 }
 
 export function startupDiagnostic(error,{stage,selection,now=Date.now(),platform=process.platform}={}){
-  const record={version:1,build:'mo5trong1',release:'1.0.0',at:new Date(now).toISOString(),
+  const record={version:1,build:'mo5trong1',release:'1.1.1-ketnoi',at:new Date(now).toISOString(),
     stage:stages.has(stage)?stage:'unknown',errorCode:localErrorCode(error,stage),platform,
     nodeMajor:Number(process.versions.node.split('.')[0]),browser:['msedge','chrome','custom'].includes(selection)?selection:null};
   if(allowedCodes.has(error?.code))record.osCode=error.code;
@@ -64,7 +64,7 @@ export function browserPaths(browser,{base,env=process.env,platform=process.plat
 const isFile=async path=>{try{await access(path);return (await stat(path)).isFile();}catch{return false;}};
 const launchArgs=['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows'];
 export async function launchBrowser({launch,selection='msedge',base,env=process.env,platform=process.platform,
-  executablePath,isExecutable=isFile,log=console.log}={}){
+  executablePath,isExecutable=isFile,log=console.log,allowFallback=true}={}){
   if(!['msedge','chrome','custom'].includes(selection))throw Error('BROWSER_EXE_INVALID');
   const attempts=[];
   const attempt=async(browser,source,options)=>{
@@ -84,12 +84,12 @@ export async function launchBrowser({launch,selection='msedge',base,env=process.
     const result=await attempt('custom','custom-path',{executablePath:path});if(result)return result;
   }else{
     const other=selection==='msedge'?'chrome':'msedge';
-    for(const browser of [selection,other]){
+    for(const browser of allowFallback?[selection,other]:[selection]){
       const fromChannel=await attempt(browser,'channel',{channel:browser});if(fromChannel)return fromChannel;
       for(const path of browserPaths(browser,{base,env,platform}))if(await isExecutable(path)){
         const fromPath=await attempt(browser,'known-path',{executablePath:path});if(fromPath)return fromPath;
       }
-      if(browser===selection)log('Khong tim thay '+labels[browser]+'; dang kiem tra trinh duyet con lai.');
+      if(browser===selection&&allowFallback)log('Khong tim thay '+labels[browser]+'; dang kiem tra trinh duyet con lai.');
     }
   }
   throw Object.assign(Error('BROWSER_NOT_FOUND'),{attempts});
