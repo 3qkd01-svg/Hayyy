@@ -34,11 +34,14 @@ export async function installBrowserPolicy(context,page,session){
     stats.mode='playwright-forward-once';stats.httpCacheEnabled=false;
     await context.route('**/*',async route=>{
       const request=route.request();
+      let main=false;try{main=request.resourceType()==='document'&&request.frame()===page.mainFrame();}catch{}
+      if(main&&session.navigation&&!session.navigation.allowDocument(request.url(),true))return route.abort('blockedbyclient');
       if(claim(request))return transmit(request,await request.allHeaders(),
         (status,headers,body)=>route.fulfill({status,headers:Object.fromEntries(headers.map(h=>[h.name,h.value])),body}),
         ()=>route.abort('failed'));
       if(skip(request)){session.skippedMedia++;return route.abort('blockedbyclient');}return route.continue();
     });
+    session.navigation?.setMode('playwright');
   }
   try{
     cdp=await context.newCDPSession(page);cdp.on('Page.frameNavigated',event=>{if(!event.frame.parentId)mainFrameId=event.frame.id;});
@@ -48,6 +51,8 @@ export async function installBrowserPolicy(context,page,session){
         let body=event.request.postData;
         const request={url:()=>event.request.url,method:()=>event.request.method,resourceType:()=>String(event.resourceType).toLowerCase(),
           postData:()=>body,frame:()=>event.frameId===mainFrameId?page.mainFrame():null};
+        if(event.resourceType==='Document'&&event.frameId===mainFrameId&&session.navigation&&!session.navigation.allowDocument(event.request.url,true))
+          return cdp.send('Fetch.failRequest',{requestId:event.requestId,errorReason:'BlockedByClient'});
         if(claim(request)){
           if(typeof body!=='string'&&event.networkId){try{body=(await cdp.send('Network.getRequestPostData',{requestId:event.networkId})).postData;}catch{}}
           return transmit(request,event.request.headers,
@@ -58,10 +63,11 @@ export async function installBrowserPolicy(context,page,session){
         return cdp.send('Fetch.continueRequest',{requestId:event.requestId});
       })().catch(()=>{void cdp?.send('Fetch.failRequest',{requestId:event.requestId,errorReason:'Failed'}).catch(()=>{});});
     });
-    await cdp.send('Fetch.enable',{patterns:[{resourceType:'Image',requestStage:'Request'},{resourceType:'Media',requestStage:'Request'},
+    await cdp.send('Fetch.enable',{patterns:[{resourceType:'Document',requestStage:'Request'},{resourceType:'Image',requestStage:'Request'},{resourceType:'Media',requestStage:'Request'},
       {urlPattern:'*/chat/grabred*',requestStage:'Request'},{urlPattern:'*/favicon.ico*',requestStage:'Request'},
       ...['*://googletagmanager.com/*','*://*.googletagmanager.com/*','*://connect.facebook.net/*','*://hotjar.com/*','*://*.hotjar.com/*','*://plausible.qmcapp.com/*'].map(urlPattern=>({urlPattern,requestStage:'Request'}))]});
     await cdp.send('Network.setCacheDisabled',{cacheDisabled:false});
+    session.navigation?.setMode('cdp');
   }catch{await fallback();}
   return {stats,async stopLoading(){if(cdp){await cdp.send('Page.stopLoading');return true;}return page.evaluate(()=>{window.stop();return true;});},
     async foreground(){const result={broughtToFront:false,lifecycleActive:false,windowRestored:false};

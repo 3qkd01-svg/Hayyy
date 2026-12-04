@@ -1,8 +1,9 @@
-MO5TRONG1 KET NOI 1.1.1 - TOI UU KET NOI TREN NEN MO5TRONG1
+MO5TRONG1 KET NOI 1.1.2 - TOI UU KET NOI TREN NEN MO5TRONG1
 
 LUONG MO GIU NGUYEN: cho ID that tu WebSocket, gui toi da 5 yeu cau
 mo dong thoi cho CUNG ID. Khong du doan ID, khong gui vong 100ms.
-Cac tep native-burst, browser-policy, core va 13 helper goc khong doi.
+Cac tep native-burst, core va 13 helper goc khong doi.
+Bo loc dieu huong duoc them vao browser-policy; luong gui API giu nguyen.
 
 KHOI DONG MOI:
 - Lan dau mac dinh link:
@@ -14,6 +15,19 @@ KHOI DONG MOI:
   Thieu Chrome thi bao loi; khong tu chuyen sang Edge.
 - Khung noi dung trang 400x900 CSS pixel. Khung vien/thanh dia chi
   Chrome ben ngoai co the lon hon. User-Agent van la Chrome may tinh.
+
+CHONG LAC TRANG (1.1.2):
+- Chan trang chinh chuyen sang mien khac (vi du Agoda); dong tab bat them.
+- Neu trang chinh da roi mien, thu quay ve URL noi bo cuoi cung, toi da
+  2 lan, cach nhau it nhat 5 giay. Khong reload/ngat dot API dang xu ly.
+- Link lien tuc redirect thi dung va yeu cau link chat HTTPS con hoat dong.
+  Khong tu chap nhan ten mien moi; hay khoi dong lai va nhap link moi.
+- Tai nguyen CDN, socket va iframe xac minh van duoc phep tai.
+  Neu dang nhap bat buoc chuyen CA trang sang domain khac, can nhap
+  link dich hop le khi khoi dong; khong ap dung cho cua so dang nhap moi.
+- Vong khoi phuc chat van chay du buoc chuan bi trang bi loi.
+- Bao cao siteNavigation ghi mien hien tai, so lan chan/dong tab/khoi phuc;
+  khong ghi duong dan, query hay fragment. Popup co the hien thoang qua.
 
 PHAN KET NOI:
 - Vao chat truoc 15 giay; van tai lai trang phut 57 khi chay du som.
@@ -52,7 +66,7 @@ Ban nay can thu tren VPS de doi chieu bao cao truoc/sau.
 
 HUONG DAN BAN NEN (phan con lai):
 
-mo5trong1 KET NOI 1.1.1 - MO 5 YEU CAU TREN MOT ID THAT TU CHAT
+mo5trong1 KET NOI 1.1.2 - MO 5 YEU CAU TREN MOT ID THAT TU CHAT
 
 1. Windows Server 2019 x64, Node.js 22+ va Google Chrome.
    Dong cac chuong trinh PA1 cu. Giai nen vao thu muc rieng va mo start.cmd.

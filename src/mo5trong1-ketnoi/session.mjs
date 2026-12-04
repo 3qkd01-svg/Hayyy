@@ -12,8 +12,9 @@ import {installChatLight} from './legacy/chat-light.mjs';
 import {installBrowserPolicy} from './browser-policy.mjs';
 import {createBootstrapTracker,createTransportWarmup,packetClock} from './connection-state.mjs';
 import {installConnectionPerformance,createLoopMeasurement} from './connection-diagnostics.mjs';
+import {createSiteNavigation} from './site-navigation.mjs';
 
-export async function createSession(context,page,origin){
+export async function createSession(context,page,origin,{targetUrl,guardOptions={}}={}){
   let envelope=null;
   const session={context,page,origin,liveSockets:new Set(),lastFrame:0,skippedMedia:0,active:null,
     healthEvents:[],claimBackoffUntil:0,chatLightEnabled:true,socketOrigins:new Set(),socketStats:{opens:0,closes:0,errors:0,frames:0}};
@@ -40,7 +41,10 @@ export async function createSession(context,page,origin){
       }catch{}
     });
   });
-  session.healthy=()=>session.liveSockets.size>0&&Date.now()-session.lastFrame<60000;
+  session.navigation=createSiteNavigation(context,page,origin,{targetUrl,...guardOptions,
+    canRestore:()=>!session.active||session.active.navigationRestoreAllowed?.()!==false,
+    onLeave:()=>{session.liveSockets.clear();session.lastFrame=0;}});
+  session.healthy=()=>session.navigation.onTarget()&&session.liveSockets.size>0&&Date.now()-session.lastFrame<60000;
   const bootstrap=createBootstrapTracker({onBackoff:until=>{session.claimBackoffUntil=Math.max(session.claimBackoffUntil,until);}});
   session.connectionTracker=bootstrap;
   page.on('request',request=>{try{
@@ -82,14 +86,14 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=15000
   const socketsBefore={...session.socketStats},loop=createLoopMeasurement(startAt-leadMs-5000);
   let selected=false,finished=false,dispatching=false,admitted=0,recovery,peak,timer,setup,burstTask;
   let resolve;const completion=new Promise(r=>{resolve=r;});
-  const report={version:1,build:'mo5trong1',release:'1.1.1-ketnoi',startedAt:new Date().toISOString(),
+  const report={version:1,build:'mo5trong1',release:'1.1.2-ketnoi',startedAt:new Date().toISOString(),
     window:{startAt,endAt,enterChatAt:startAt-leadMs},observation:null,
     idValidation:{source:'live-chat-websocket',sourceVerified:false,observedId:null,checkedBeforeSend:true,matchingRequests:0,blockedMismatches:0,allSentIdsMatch:null},
     api:{ids:[],perId:5,maximum:5,state:'waiting-event',forwardedCount:0,forwardingStartedAt:null,eventToFirstForwardMs:null},requests:[],navigation:[],
     rateLimit:{detected:false,until:null},ignoredEvents:{noLiveFrame:0,invalidId:0,knownId:0,ineligible:0},
     blockedClaims:0,outcome:'not-attempted',endReason:null,cpuBoost:session.cpuBoost?.reportFor(startAt)??{enabled:false}};
   const stop=reason=>{if(!finished){finished=true;report.endReason=reason;recovery?.stop();resolve();}};
-  const stopped=()=>finished||cancelled()||page.isClosed();
+  const stopped=()=>finished||cancelled()||page.isClosed()||session.navigation.failed();
   const mark=step=>{report.navigation.push({step,at:new Date().toISOString()});log(step);};
   const warmup=createTransportWarmup(session,{at:startAt-leadMs-5000,latestAt:startAt-leadMs,cancelled:stopped,pollMs});
   report.connectionWarmup=warmup.report;
@@ -117,6 +121,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=15000
     report.api.state='finished';dispatching=false;stop(report.idValidation.blockedMismatches?'request-id-mismatch':'api-finished');
   }
   const active={connection(){},frame(){},socketError(){},
+    navigationRestoreAllowed:()=>!selected&&!dispatching&&!finished,
     forwarded(event){
       if(event.redId!==report.observation?.redId)return;
       report.api.forwardedCount++;
@@ -182,17 +187,26 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=15000
         if(status.supported&&status.loggedIn&&session.healthy()){mark('chat-and-api-ready');return true;}return false;
       },recover:async()=>{
         if(stopped()||selected)return;mark('recovery-reload-requested');session.liveSockets.clear();session.lastFrame=0;
-        try{await page.reload({waitUntil:'domcontentloaded',timeout:Math.max(1,Math.min(15000,endAt-Date.now()))});}
+        try{
+          if(!session.navigation.onTarget())await session.navigation.ensure();
+          else await page.reload({waitUntil:'domcontentloaded',timeout:Math.max(1,Math.min(15000,endAt-Date.now()))});
+        }
         catch{if(!stopped())await within(session.browserPolicy.stopLoading().catch(()=>false),1000,false);}
-        if(!stopped()&&!selected)await within(page.evaluate(()=>{location.hash='#/chatRoom';}).catch(()=>{}),1500,null);
+        if(!stopped()&&!selected&&session.navigation.onTarget())await within(page.evaluate(()=>{location.hash='#/chatRoom';}).catch(()=>{}),1500,null);
       },log:mark});
     timer=setInterval(()=>{
       if(cancelled()||page.isClosed())return stop(cancelled()?'user-stopped':'page-closed');
+      if(session.navigation.failed())return stop('site-navigation-blocked');
       if(!selected&&Date.now()>=endAt)return stop('no-live-event');
       if(selected&&Date.now()>=endAt+75000)return stop('response-deadline');
+      if(!selected&&Date.now()>=startAt-leadMs)void recovery.tick().catch(()=>{});
     },Math.min(pollMs,100));
     setup=prepareRetryUI(session,{startAt,endAt,leadMs,key:burstKey+'_unusedUi',mark,cancelled:stopped,initialWarmup,pollMs,
-      reloadBeforeEntry:async()=>{await reload.run();await session.persistence?.checkpoint('before-chat');await warmup.run();},
+      reloadBeforeEntry:async()=>{
+        if(!session.navigation.onTarget())await session.navigation.ensure();
+        if(session.navigation.failed())throw Error('SITE_NAVIGATION_BLOCKED');
+        await reload.run();await session.persistence?.checkpoint('before-chat');await warmup.run();
+      },
       confirmChat:async()=>{while(!stopped()&&!selected&&Date.now()<endAt){await recovery.tick().catch(()=>{});await delay(pollMs);}}
     }).catch(()=>{if(!selected&&!stopped())mark('setup-not-ready-still-observing');});
     await completion;if(burstTask)await within(burstTask,1500,null);
@@ -204,6 +218,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=15000
     report.idValidation.allSentIdsMatch=report.requests.length?report.requests.every(r=>r.redId===report.observation?.redId)&&!report.idValidation.blockedMismatches:null;
     report.api.sendSpreadMs=report.requests.length?Math.max(...report.requests.map(r=>Date.parse(r.sentAt)))-Math.min(...report.requests.map(r=>Date.parse(r.sentAt))):null;
     report.recovery=recovery.snapshot();report.media={skipped:session.skippedMedia};report.finishedAt=new Date().toISOString();
+    report.siteNavigation=session.navigation.snapshot();
     report.connection={bootstrap:session.connectionTracker.snapshot(startAt-reloadLeadMs-1000),
       sockets:Object.fromEntries(Object.keys(session.socketStats).map(k=>[k,session.socketStats[k]-socketsBefore[k]])),
       nodeLoop:loop.finish(),browserTasks:await within(page.evaluate(({from,to})=>window.__mo5ConnectionPerformance?.snapshot(from,to),

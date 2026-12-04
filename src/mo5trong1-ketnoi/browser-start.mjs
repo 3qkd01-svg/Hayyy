@@ -6,7 +6,7 @@ const allowedCodes=new Set(['ENOENT','EACCES','EPERM','ENOSPC','ENOMEM','EMFILE'
 const browserCodes=new Set(['BROWSER_NOT_FOUND','BROWSER_ACCESS_DENIED','BROWSER_START_FAILED','BROWSER_EXE_INVALID']);
 const protocolCodes=new Set(['STOPPED','WEB_ORIGIN_CHANGED_USE_FINAL_LINK','INVALID_ATTEMPT_LEDGER',
   'FILE_TOO_LARGE','INSTANCE_ALREADY_RUNNING_OR_STALE_LOCK','PUBLIC_HTTPS_URL_REQUIRED',
-  'PAGE_CLOSED','LOGIN_TIMEOUT','WINDOW_ENDED','CHAT_NOT_READY','INVALID_RED_ID','INVALID_SLOT']);
+  'PAGE_CLOSED','LOGIN_TIMEOUT','WINDOW_ENDED','CHAT_NOT_READY','INVALID_RED_ID','INVALID_SLOT','SITE_NAVIGATION_BLOCKED']);
 const stages=new Set(['configuration','browser-choice','browser-launch','browser-context','browser-page','browser-session',
   'cpu-helper','web-navigation','web-login','session-save','schedule','round','shutdown']);
 const labels={msedge:'Microsoft Edge',chrome:'Google Chrome',custom:'tep EXE da chon'};
@@ -26,7 +26,7 @@ export function localErrorCode(error,stage){
 }
 
 export function startupDiagnostic(error,{stage,selection,now=Date.now(),platform=process.platform}={}){
-  const record={version:1,build:'mo5trong1',release:'1.1.1-ketnoi',at:new Date(now).toISOString(),
+  const record={version:1,build:'mo5trong1',release:'1.1.2-ketnoi',at:new Date(now).toISOString(),
     stage:stages.has(stage)?stage:'unknown',errorCode:localErrorCode(error,stage),platform,
     nodeMajor:Number(process.versions.node.split('.')[0]),browser:['msedge','chrome','custom'].includes(selection)?selection:null};
   if(allowedCodes.has(error?.code))record.osCode=error.code;
@@ -43,6 +43,7 @@ export function startupHint(code,stage){
   if(code==='BROWSER_START_FAILED')return 'Trinh duyet khong khoi dong duoc. Thu mo no thu cong, hoac chon trinh duyet con lai/tep EXE khac.';
   if(code==='BROWSER_EXE_INVALID')return 'Nhap duong dan day du den chrome.exe, msedge.exe hoac chromium.exe; khong nhap thu muc hay tham so.';
   if(code==='LOGIN_TIMEOUT')return 'Chua xac nhan dang nhap trong 120 giay. Mo lai chuong trinh va dang nhap/xac minh tren trang.';
+  if(code==='SITE_NAVIGATION_BLOCKED')return 'Link da cau hinh lien tuc chuyen sang mien khac. Nhap link HTTPS trang chat con hoat dong; khong dung link Agoda/quang cao.';
   if(code==='LOCAL_EACCES'||code==='LOCAL_EPERM')return 'Khong ghi/doc duoc tep. Giai nen vao thu muc ban co quyen ghi.';
   if(stage?.startsWith('browser-'))return 'Gui tep reports/startup-error.json de xac dinh buoc loi; khong gui token hay agent.json.';
   return null;

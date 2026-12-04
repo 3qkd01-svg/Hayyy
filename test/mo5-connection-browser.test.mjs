@@ -30,3 +30,13 @@ test('healthy chat is retained despite slow history, with no extra token request
     assert.ok(report.connection.nodeLoop.samples>0);assert.ok(!JSON.stringify(report).includes('PRIVATE_'));
   }finally{clearTimeout(timer);await t.f.close();t.restore();}
 });
+test('recovery still runs when preparation fails before the chat confirmation loop',{timeout:15000},async()=>{
+  const t=await setup({tokenGatesSocket:true,tokenFailures:1,tokenTimeoutMs:50,replyCodes:Array(5).fill(1)});let timer;
+  try{
+    t.f.session.persistence={checkpoint:async()=>{throw Error('Fixture preparation failure');}};
+    timer=setTimeout(()=>t.f.emit(14371),4300);const report=await t.run();
+    assert.ok(report.navigation.some(v=>v.step==='setup-not-ready-still-observing'));
+    assert.equal(report.recovery.attempts,1);assert.equal(t.f.claims.length,5);
+    assert.equal(report.outcome,'confirmed-success');assert.equal(report.idValidation.allSentIdsMatch,true);
+  }finally{clearTimeout(timer);await t.f.close();t.restore();}
+});
