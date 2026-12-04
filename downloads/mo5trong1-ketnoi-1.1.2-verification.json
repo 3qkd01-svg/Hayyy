@@ -17,5 +17,13 @@
     "coreAndClaimBrowser": 23,
     "totalNodeTestsPassed": 45
   },
-  "testing": "Local HTTP/WebSocket fixtures and headless Chromium; no live site claim or native Windows launch tested."
+  "testing": "Local HTTP/WebSocket fixtures and headless Chromium; no live site claim or native Windows launch tested.",
+  "installerTest": {
+    "passed": true,
+    "parserForms": 3,
+    "extractedFiles": 28,
+    "corruptZipRejected": true,
+    "skipLaunchRespected": true,
+    "nativeWindowsLaunchTested": false
+  }
 }
