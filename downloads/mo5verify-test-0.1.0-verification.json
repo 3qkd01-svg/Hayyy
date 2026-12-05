@@ -14,7 +14,8 @@
       "extractedFilesMatch": 13,
       "launchDispatchMockPassed": true,
       "corruptZipRejected": true,
-      "realPublishedDownloadVerified": false
+      "realPublishedDownloadVerified": true,
+      "verifiedInstallerCommit": "48ec2da7a5ef9ae2b6747324466fc3d20a95c588"
     }
   },
   "model": {
