@@ -1,0 +1,50 @@
+"""Package the integration and verify unchanged claim signing and budgets."""
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+import hashlib
+import json
+
+root = Path(__file__).resolve().parents[1]
+source = root / 'src/mo5trong1-ketnoi-captcha'
+baseline = root / 'dist/mo5trong1-ketnoi-1.1.2.zip'
+assert hashlib.sha256(baseline.read_bytes()).hexdigest() == '1a1adb51857fa45c2580dec9a7a35d49daf6cae462a3ec8cea9c957d13d94fec'
+changed = {'.gitignore','HUONG-DAN.txt','cli.mjs','session.mjs','site-navigation.mjs',
+           'legacy/scheduled-reload.mjs','package.json','package-lock.json','start.cmd'}
+frozen = []
+with ZipFile(baseline) as old:
+    names = [name.removeprefix('mo5trong1-ketnoi/') for name in old.namelist()]
+    for name in names:
+        if name not in changed:
+            assert (source / name).read_bytes() == old.read('mo5trong1-ketnoi/' + name), name
+            frozen.append(name)
+    for begin, end in [('  async function dispatch','  const active='),
+                       ('    allow(request){','    event(data){'),
+                       ('    event(data){','  const isClaim=')]:
+        before = old.read('mo5trong1-ketnoi/session.mjs').decode()
+        after = (source / 'session.mjs').read_text()
+        assert before[before.index(begin):before.index(end)] == after[after.index(begin):after.index(end)], begin
+names += ['captcha-gate.mjs','round-preparation.mjs']
+names += ['captcha/' + name for name in ['model-assets.mjs','model-source-manifest.json','refiner-source-manifest.json',
+    'vision.mjs','selection.mjs','refinement.mjs','watcher.mjs']]
+names = sorted(names)
+assert len(names) == len(set(names)) == 37
+assert len(frozen) == 19
+assert json.loads((source/'package.json').read_text())['version'] == '1.2.0'
+target = root/'dist/mo5trong1-ketnoi-captcha-1.2.0.zip'
+target.parent.mkdir(exist_ok=True)
+with ZipFile(target,'w',ZIP_DEFLATED,compresslevel=9) as z:
+    for name in names:
+        assert not set(Path(name).parts) & {'private','reports','node_modules','.models','models','link-login','cookie-tai-khoan'}
+        entry = ZipInfo('mo5trong1-ketnoi-captcha/'+name,date_time=(2026,12,5,0,0,0))
+        entry.compress_type=ZIP_DEFLATED
+        z.writestr(entry,(source/name).read_bytes(),compresslevel=9)
+with ZipFile(target) as z:
+    assert z.testzip() is None
+    for name in names:
+        assert z.read('mo5trong1-ketnoi-captcha/'+name) == (source/name).read_bytes()
+digest=hashlib.sha256(target.read_bytes()).hexdigest()
+target.with_suffix('.sha256').write_text(digest+'  '+target.name+'\n')
+manifest={'zip':str(target),'sha256':digest,'bytes':target.stat().st_size,'files':len(names),
+          'unchangedBaselineFiles':len(frozen),'unchangedClaimSections':3,'fileList':names}
+(root/'dist/mo5trong1-ketnoi-captcha-1.2.0-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+print(json.dumps(manifest))

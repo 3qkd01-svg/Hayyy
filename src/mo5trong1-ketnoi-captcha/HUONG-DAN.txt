@@ -1,0 +1,64 @@
+MO5TRONG1 KETNOI CAPTCHA 1.2.0
+
+Ban rieng duoc tach tu ketnoi 1.1.2; giu ban cu de doi chieu.
+
+CAI VA CHAY
+- Can Windows x64, Node.js 22+, Google Chrome va Visual C++ Runtime x64.
+- Dong chuong trinh cu, mo start.cmd. Chrome duoc chon tu dong, 400x900.
+- Link HTTPS: Enter de giu link da luu/mac dinh. Mac dinh:
+  https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48
+- Lan dau tai khoang 156 MB mo hinh co ban + 434 MB mo hinh bo sung.
+  Kiem tra kich thuoc/SHA256 truoc khi dung; cac lan sau dung lai cache.
+  Cache Windows: %LOCALAPPDATA%\MO5VERIFY\models.
+- Buoc chuan bi mo hinh dien ra truoc khi dem 120 giay dang nhap.
+- Tu dang nhap/OTP khi can. Nhan Enter trong cua so lenh de dung.
+
+LICH - GIO HA NOI
+- Van dung cac phien 11, 13, 15, 17, 19, 21 gio va tu chon phien tiep.
+- HH:55:00 tai lai, kiem tra CAPTCHA, ve phong cho #/lottery/48.
+- HH:59:50 vao #/chatRoom khi trang da san sang.
+- Vi du phien19h:18:55 tai lai;18:59:50 vao chat.
+- Neu khoi dong sau moc55, khong reload bu sat gio phat; van kiem tra
+  xac minh truoc khi vao chat.
+- Neu CAPTCHA chua xong tai moc50, doi xac minh trong cua so phien.
+  Khong bao chat san sang gia. Het cua so thi ghi chua thu nhan.
+- Sau phien giu chat 5 phut roi ve phong cho #/lottery/48.
+
+TU DONG XAC MINH
+- Theo doi lien tuc: /__verify/check tren dung mien se kich hoat giai.
+- Doc du 6 anh, chon tat ca o khop; kiem tra bo sung cac o chua ro.
+- Toi da mot lan bam Xac nhan tu dong trong moi dot xac minh. Neu may
+  chu yeu cau lai hoac mo hinh van nghi ngo, can ban xu ly thu cong.
+- Sau khi ung dung tai len thanh cong, dot CAPTCHA ke tiep lai co the
+  tu xu ly. Khong phai chi giai mot lan roi tat ca ngay.
+- Ho tro dang 6 anh va 13 nhom dong vat da kiem tra; khong cam ket
+  giai dung moi CAPTCHA hay loai anh bat ky.
+- Reload theo lich se huy nhan dang cu truoc khi tai trang moi.
+- Khi lenh nhan dang cho phan hoi, hoan xu ly xac minh den luc luot
+  nhan ket thuc de tranh dieu huong lam huy yeu cau dang chay.
+- Neu mo hinh khong nap duoc, trang binh thuong van su dung duoc;
+  CAPTCHA can giai thu cong. Loi ERR_DLOPEN_FAILED can kiem tra DLL/
+  Visual C++ Runtime, khong ket luan ngay la loi mang.
+
+CAC CHUC NANG KETNOI GIU NGUYEN
+- Chi lay ID that tu WebSocket chat; khong du doan/tang ID.
+- Toi da 5 yeu cau mo mot ID moi/phien, dung yeu cau do trang ky san.
+- Khong lap vo han hay tu gui lai POST khi loi mang/chuyen huong.
+- Giam tai anh/video, giu cache; khoi phuc ket noi co gioi han.
+- AboveNormal theo lich nhu ban goc; luu link va phien dang nhap.
+- Khi CAPTCHA chua thong, khong dung thong bao cu de gui lenh nhan.
+
+LUU DANG NHAP
+- Van dung link-login/link.json va cookie-tai-khoan/session.json.
+- Muon giu phien cu: dong ban cu, chep HAI thu muc tren sang ban moi.
+  Chi khoi phuc neu dung mien; trang van co the bat dang nhap lai.
+- Khong gui cookie, token, mat khau hay hai thu muc nay qua chat.
+- Ban ZIP khong chua phien dang nhap, anh CAPTCHA hay mo hinh da tai.
+
+BAO CAO
+- reports/mo5trong1-ketnoi-*.json: lich, ket noi, CAPTCHA va ket qua.
+- reports/startup-error.json: loi khoi dong rut gon.
+- reports/captcha-*.png: chi luoi anh xac minh de kiem tra khi can.
+- Ban tich hop da qua kiem thu trinh duyet cuc bo voi may chu mo phong.
+  Chua chay nhan that tren trang dich/Windows VPS trong lan cap nhat nay.
+- Khong tat kiem tra HTTPS hay cai chung chi proxy Codex len may ban.

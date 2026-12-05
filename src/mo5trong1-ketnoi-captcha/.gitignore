@@ -1,0 +1,10 @@
+node_modules/
+.npm-cache/
+private/
+reports/
+link-login/
+cookie-tai-khoan/
+
+.models/
+models/
+captcha/models/
