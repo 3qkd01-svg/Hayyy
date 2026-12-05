@@ -1,0 +1,17 @@
+{
+  "build": "setup-node-chrome-admin-1",
+  "sha256": "c22c550c4b75db108b2d1299bff5d23b07d120cbdaf032513ab3d6e335dcaf82",
+  "checks": 12,
+  "powershellSyntaxParsed": true,
+  "skipExistingToolsTested": true,
+  "missingEachToolTested": true,
+  "accountConflictAndPasswordPolicyFailureTested": true,
+  "nodeHashRejectionTested": true,
+  "unsignedChromeRejectionTested": true,
+  "nativeWindowsAccountChangeTested": false,
+  "realWindowsAuthenticodeVerificationTested": false,
+  "officialNode24ManifestChecked": true,
+  "officialChromeStableManifestChecked": true,
+  "actualChromeZipDownloadedInCloud": false,
+  "notes": "Public script takes a SecureString argument; no user password is embedded. Tests use local ZIP fixtures and mocked Windows account/signature commands."
+}
