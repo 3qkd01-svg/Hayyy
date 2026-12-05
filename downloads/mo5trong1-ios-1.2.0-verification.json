@@ -16,5 +16,13 @@
   "actualEngine": "Chromium on Windows",
   "emulationOnly": true,
   "realIOSOrNativeWindowsTested": false,
-  "realTargetClaimTested": false
+  "realTargetClaimTested": false,
+  "powershellInstaller": {
+    "passed": true,
+    "parserForms": 3,
+    "generatedFolders": 5,
+    "filesPerApp": 32,
+    "corruptZipRejected": true,
+    "nativeWindowsTested": false
+  }
 }
