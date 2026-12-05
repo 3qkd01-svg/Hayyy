@@ -135,12 +135,58 @@ function Install-SetupNode {
     return (Join-Path $destination 'node.exe')
 }
 
-function Test-SetupGoogleSignature {
-    param([string]$File)
-    $signature = Get-AuthenticodeSignature -LiteralPath $File
-    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|,\s*)O=Google (LLC|Inc\.?)(,|$)') {
-        throw 'Chu ky Google cua chrome.exe khong hop le; chua dua vao thu muc Chrome.'
+function Get-SetupChromeArchiveMetadata {
+    param([string]$Url)
+    if ($Url -notmatch '^https://storage\.googleapis\.com/chrome-for-testing-public/\d+\.\d+\.\d+\.\d+/win64/chrome-win64\.zip$') {
+        throw 'CHROME_METADATA_URL_INVALID'
     }
+    $response = Invoke-WebRequest -UseBasicParsing -Method Head -Uri $Url -MaximumRedirection 0 -TimeoutSec 60
+    $hashHeader = @($response.Headers['x-goog-hash']) -join ','
+    $match = [regex]::Match($hashHeader,'(?:^|,)\s*md5=([A-Za-z0-9+/]+={0,2})(?:\s*,|$)')
+    $base64 = if ($match.Success) { $match.Groups[1].Value } else { [string]$response.Headers['Content-MD5'] }
+    try {
+        $bytes = [Convert]::FromBase64String($base64)
+        $size = [long]([string]$response.Headers['Content-Length'])
+        if ($response.StatusCode -ne 200 -or $bytes.Length -ne 16 -or $size -le 0) { throw 'Invalid archive metadata' }
+    } catch { throw 'CHROME_METADATA_MISSING: Google khong tra MD5/kich thuoc hop le; chua giai nen.' }
+    return [pscustomobject]@{Url=$Url;MD5=([BitConverter]::ToString($bytes).Replace('-',''));Size=$size}
+}
+
+function Test-SetupChromeArchive {
+    param([string]$File,$Metadata)
+    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return $false }
+    if ((Get-Item -LiteralPath $File).Length -ne $Metadata.Size) { return $false }
+    return ((Get-FileHash -LiteralPath $File -Algorithm MD5).Hash -ieq $Metadata.MD5)
+}
+
+function Get-SetupCachedChromeZip {
+    param([string]$Root,$Metadata)
+    if (-not (Test-Path -LiteralPath $Root -PathType Container)) { return $null }
+    foreach ($dir in @(Get-ChildItem -LiteralPath $Root -Directory -Filter 'chrome-download-*' | Sort-Object LastWriteTime -Descending | Select-Object -First 10)) {
+        $file = Join-Path $dir.FullName 'chrome-win64.zip'
+        if (Test-SetupChromeArchive -File $file -Metadata $Metadata) { return $file }
+    }
+    return $null
+}
+
+function Test-SetupGoogleSignature {
+    param([string]$File,[bool]$VerifiedGoogleArchive=$false)
+    if (-not $VerifiedGoogleArchive) { throw 'CHROME_ARCHIVE_NOT_VERIFIED: Chua doi chieu ZIP voi Google.' }
+    try { $signature = Get-AuthenticodeSignature -LiteralPath $File; $status = [string]$signature.Status }
+    catch { $signature = $null; $status = 'UnknownError' }
+    $publisher = if ($signature.SignerCertificate) { [string]$signature.SignerCertificate.Subject } else { $null }
+    if ($status -eq 'Valid') {
+        if ($publisher -notmatch '(^|[,;\r\n]\s*)O\s*=\s*"?Google (LLC|Inc\.?)"?\s*([,;\r\n]|$)') {
+            throw ('CHROME_SIGNER_UNEXPECTED: Status=Valid; Publisher=' + $publisher)
+        }
+    } elseif ($status -notin @('NotSigned','NotTrusted','UnknownError')) {
+        throw ('CHROME_SIGNATURE_REJECTED: Status=' + $status + '; Publisher=' + $publisher)
+    }
+    # CfT is distributed as a ZIP over Google's authenticated HTTPS endpoint.
+    # Its server-provided digest and byte length are mandatory even if Windows
+    # cannot establish Authenticode trust. Never ignore a PE HashMismatch.
+    Write-Host ('Chrome ZIP: MD5/kich thuoc khop Google. Windows Authenticode: ' + $status)
+    return [pscustomobject]@{Status=$status;Publisher=$publisher;GoogleArchiveVerified=$true}
 }
 
 function Install-SetupChrome {
@@ -155,10 +201,18 @@ function Install-SetupChrome {
     if ((Test-Path -LiteralPath $destination) -and @(Get-ChildItem -LiteralPath $destination -Force).Count -gt 0) {
         throw 'Thu muc Chrome da co du lieu nhung thieu chrome.exe. Can kiem tra thu muc truoc khi giai nen.'
     }
+    $metadata = Get-SetupChromeArchiveMetadata $expected
+    $cachedZip = Get-SetupCachedChromeZip -Root $Root -Metadata $metadata
     $work = Join-Path $Root ('chrome-download-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $work -Force | Out-Null
-    $zip = Join-Path $work 'chrome-win64.zip'
-    Save-SetupDownload -Url $expected -File $zip
+    if ($cachedZip) { $zip = $cachedZip; Write-Host 'ZIP Chrome da tai van khop Google: dung lai, khong tai lai.' }
+    else {
+        $zip = Join-Path $work 'chrome-win64.zip'
+        Save-SetupDownload -Url $expected -File $zip
+    }
+    if (-not (Test-SetupChromeArchive -File $zip -Metadata $metadata)) {
+        throw 'CHROME_ZIP_HASH_OR_SIZE_MISMATCH: ZIP khong khop may chu Google; chua giai nen hay doi mat khau.'
+    }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $unpacked = Join-Path $work 'unpacked'
     [IO.Compression.ZipFile]::ExtractToDirectory($zip,$unpacked)
@@ -167,7 +221,10 @@ function Install-SetupChrome {
     if (-not (Test-Path -LiteralPath $file -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $source 'chrome.dll') -PathType Leaf)) {
         throw 'ZIP Chrome thieu tep; chua thay doi thu muc Chrome.'
     }
-    Test-SetupGoogleSignature $file
+    $verification = Test-SetupGoogleSignature -File $file -VerifiedGoogleArchive $true
+    [pscustomobject]@{Version=$stable.version;Source=$expected;ZipMD5=$metadata.MD5;ZipBytes=$metadata.Size;
+        ArchiveVerified=$true;Authenticode=$verification} | ConvertTo-Json -Depth 4 |
+        Set-Content -LiteralPath (Join-Path $work 'chrome-verification.json') -Encoding UTF8
     New-Item -ItemType Directory -Path (Split-Path $destination -Parent) -Force | Out-Null
     if (Test-Path -LiteralPath $destination) { Remove-Item -LiteralPath $destination }
     Move-Item -LiteralPath $source -Destination $destination

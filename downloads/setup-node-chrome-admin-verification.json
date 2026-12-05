@@ -1,17 +1,21 @@
 {
-  "build": "setup-node-chrome-admin-1",
-  "sha256": "c22c550c4b75db108b2d1299bff5d23b07d120cbdaf032513ab3d6e335dcaf82",
-  "checks": 12,
+  "build": "setup-node-chrome-admin-2",
+  "sha256": "cbb24b73fcdf6a62b47aa2ae51c36e6665d48b1b25a2038dca5bc766c9bedf87",
+  "checks": 23,
   "powershellSyntaxParsed": true,
   "skipExistingToolsTested": true,
   "missingEachToolTested": true,
   "accountConflictAndPasswordPolicyFailureTested": true,
   "nodeHashRejectionTested": true,
-  "unsignedChromeRejectionTested": true,
+  "chromeGoogleHttpsMetadataMD5AndSizeRequired": true,
+  "chromeDigestSizeAndMissingMetadataRejectionTested": true,
+  "chromeVerifiedZipCacheReuseTested": true,
+  "quotedGooglePublisherTested": true,
+  "validUnexpectedPublisherRejected": true,
+  "peHashMismatchRejected": true,
+  "unsignedOrUntrustedCfTRequiresVerifiedGoogleZip": true,
   "nativeWindowsAccountChangeTested": false,
   "realWindowsAuthenticodeVerificationTested": false,
-  "officialNode24ManifestChecked": true,
-  "officialChromeStableManifestChecked": true,
   "actualChromeZipDownloadedInCloud": false,
-  "notes": "Public script takes a SecureString argument; no user password is embedded. Tests use local ZIP fixtures and mocked Windows account/signature commands."
+  "notes": "Tests use local ZIP fixtures and mocked Google HEAD metadata and Windows commands. TLS checks remain enabled. The Google archive digest and byte length authenticate artifact integrity through the official HTTPS distribution endpoint; no independent Authenticode trust is claimed for NotSigned/NotTrusted/UnknownError. No user password is embedded."
 }

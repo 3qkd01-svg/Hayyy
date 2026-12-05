@@ -82,7 +82,7 @@ try {
     function Save-SetupDownload {
         param($Url,$File)
         if ($Url -eq 'https://nodejs.org/dist/v24.1.2/node-v24.1.2-win-x64.zip') { [IO.File]::Copy($script:nodeZip,$File); return }
-        if ($Url -eq 'https://storage.googleapis.com/chrome-for-testing-public/130.0.1.2/win64/chrome-win64.zip') { [IO.File]::Copy($script:chromeZip,$File); return }
+        if ($Url -eq 'https://storage.googleapis.com/chrome-for-testing-public/130.0.1.2/win64/chrome-win64.zip') { $script:chromeDownloads++; [IO.File]::Copy($script:chromeZip,$File); return }
         throw 'Unexpected binary URL'
     }
     function Get-SetupNodeVersion { param($File) if (-not (Test-Path -LiteralPath $File)) { throw 'Node missing' }; return 'v24.1.2' }
@@ -98,15 +98,62 @@ try {
     [IO.File]::WriteAllText((Join-Path $dir 'chrome.exe'),'mock signed Chrome executable'); [IO.File]::WriteAllText((Join-Path $dir 'chrome.dll'),'mock Chrome dll')
     [IO.Compression.ZipFile]::CreateFromDirectory($chromeTree,$script:chromeZip)
     ${function:Test-SetupGoogleSignature} = $realSignatureCheck
-    $script:badSignature=$true
-    function Get-AuthenticodeSignature { param($LiteralPath) return [pscustomobject]@{Status=$(if ($script:badSignature) {'NotSigned'} else {'Valid'});SignerCertificate=[pscustomobject]@{Subject='CN=Google LLC, O=Google LLC, L=Mountain View'}} }
-    $caught=$false; try { $null = Install-SetupChrome (Join-Path $root 'tools') } catch { if ($_.Exception.Message -notlike '*Chu ky Google*') { throw }; $caught=$true }
-    if (-not $caught -or (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'))) { throw 'Unsigned Chrome deployed' }; $passed++
-    $script:badSignature=$false
+    $script:chromeDownloads=0; $script:signatureStatus='HashMismatch'; $script:publisher='CN=Google LLC, O=Google LLC, L=Mountain View'
+    $script:metadataMissing=$false; $script:metadataWrongSize=$false; $script:metadataWrongHash=$false; $script:contentMd5=$false
+    function Invoke-WebRequest {
+        param($Uri,$Method,$TimeoutSec,$MaximumRedirection,[switch]$UseBasicParsing)
+        if ($Method -ne 'Head' -or $MaximumRedirection -ne 0 -or $Uri -cne 'https://storage.googleapis.com/chrome-for-testing-public/130.0.1.2/win64/chrome-win64.zip') { throw 'Unexpected metadata request' }
+        $digest=(Get-FileHash -LiteralPath $script:chromeZip -Algorithm MD5).Hash
+        $bytes=New-Object byte[] 16
+        for ($index=0;$index -lt 16;$index++) { $bytes[$index]=[Convert]::ToByte($digest.Substring($index*2,2),16) }
+        $base64=[Convert]::ToBase64String($bytes)
+        if ($script:metadataWrongHash) { $base64=[Convert]::ToBase64String((New-Object byte[] 16)) }
+        $size=(Get-Item -LiteralPath $script:chromeZip).Length; if ($script:metadataWrongSize) { $size++ }
+        $headers=@{'Content-Length'=[string]$size}
+        if (-not $script:metadataMissing) {
+            if ($script:contentMd5) { $headers['Content-MD5']=$base64 }
+            else { $headers['x-goog-hash']=@('crc32c=AAAAAA==',('md5='+$base64)) }
+        }
+        return [pscustomobject]@{StatusCode=200;Headers=$headers}
+    }
+    function Get-AuthenticodeSignature { param($LiteralPath) return [pscustomobject]@{Status=$script:signatureStatus;SignerCertificate=[pscustomobject]@{Subject=$script:publisher}} }
+    $googleUrl='https://storage.googleapis.com/chrome-for-testing-public/130.0.1.2/win64/chrome-win64.zip'
+    $metadata=Get-SetupChromeArchiveMetadata $googleUrl
+    if (-not (Test-SetupChromeArchive $script:chromeZip $metadata)) { throw 'Valid archive digest rejected' }; $passed++
+    $script:contentMd5=$true; $metadata2=Get-SetupChromeArchiveMetadata $googleUrl
+    if ($metadata2.MD5 -ne $metadata.MD5) { throw 'Content-MD5 fallback failed' }; $script:contentMd5=$false; $passed++
+    $script:metadataMissing=$true; $caught=$false
+    try { $null=Get-SetupChromeArchiveMetadata $googleUrl } catch { if ($_.Exception.Message -notlike 'CHROME_METADATA_MISSING*') { throw }; $caught=$true }
+    if (-not $caught) { throw 'Missing MD5 accepted' }; $script:metadataMissing=$false; $passed++
+    $script:metadataWrongSize=$true; $bad=Get-SetupChromeArchiveMetadata $googleUrl
+    if (Test-SetupChromeArchive $script:chromeZip $bad) { throw 'Wrong byte size accepted' }; $script:metadataWrongSize=$false; $passed++
+    $script:metadataWrongHash=$true; $bad=Get-SetupChromeArchiveMetadata $googleUrl
+    if (Test-SetupChromeArchive $script:chromeZip $bad) { throw 'Wrong Google digest accepted' }; $script:metadataWrongHash=$false; $passed++
+    $script:metadataWrongHash=$true; $caught=$false
+    try { $null=Install-SetupChrome (Join-Path $root 'tools') } catch { if ($_.Exception.Message -notlike 'CHROME_ZIP_HASH_OR_SIZE_MISMATCH*') { throw }; $caught=$true }
+    if (-not $caught -or (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'))) { throw 'Tampered ZIP deployed' }
+    $script:metadataWrongHash=$false; $passed++
+    $caught=$false; try { $null = Install-SetupChrome (Join-Path $root 'tools') } catch { if ($_.Exception.Message -notlike 'CHROME_SIGNATURE_REJECTED: Status=HashMismatch*') { throw }; $caught=$true }
+    if (-not $caught -or (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'))) { throw 'PE signature hash mismatch ignored' }; $passed++
+    $beforeDownloads=$script:chromeDownloads; $script:signatureStatus='NotSigned'
     $installedChrome=Install-SetupChrome (Join-Path $root 'tools')
-    if (-not (Test-Path -LiteralPath $installedChrome -PathType Leaf)) { throw 'Chrome extraction failed' }; $passed++
+    if (-not (Test-Path -LiteralPath $installedChrome -PathType Leaf)) { throw 'Chrome extraction failed' }
+    if ($script:chromeDownloads -ne $beforeDownloads) { throw 'Verified cache was downloaded again' }; $passed++
     $before=[IO.File]::ReadAllText($installedChrome)
     $caught=$false; try { $null=Install-SetupChrome (Join-Path $root 'tools') } catch { if ($_.Exception.Message -notlike '*Thu muc Chrome da co du lieu*') { throw }; $caught=$true }
     if (-not $caught -or [IO.File]::ReadAllText($installedChrome) -cne $before) { throw 'Existing Chrome was overwritten' }; $passed++
+    $caught=$false; try { $null=Test-SetupGoogleSignature -File $installedChrome } catch { if ($_.Exception.Message -notlike 'CHROME_ARCHIVE_NOT_VERIFIED*') { throw }; $caught=$true }
+    if (-not $caught) { throw 'Authenticode fallback used without Google archive verification' }; $passed++
+    $script:signatureStatus='Valid'; $script:publisher='CN=Google LLC, O="Google LLC", L=Mountain View'
+    $result=Test-SetupGoogleSignature -File $installedChrome -VerifiedGoogleArchive $true
+    if ($result.Status -ne 'Valid') { throw 'Quoted Google publisher rejected' }; $passed++
+    $script:publisher='CN=Other Vendor, O=Other Vendor'; $caught=$false
+    try { $null=Test-SetupGoogleSignature -File $installedChrome -VerifiedGoogleArchive $true } catch { if ($_.Exception.Message -notlike 'CHROME_SIGNER_UNEXPECTED*') { throw }; $caught=$true }
+    if (-not $caught) { throw 'Unexpected trusted publisher accepted' }; $passed++
+    foreach ($status in @('NotTrusted','UnknownError')) {
+        $script:signatureStatus=$status
+        $result=Test-SetupGoogleSignature -File $installedChrome -VerifiedGoogleArchive $true
+        if ($result.Status -ne $status) { throw 'Expected Windows certificate fallback failed' }; $passed++
+    }
     [pscustomobject]@{Passed=$true;Checks=$passed;ParserPassed=$true;NativeWindowsAccountChangeTested=$false;ActualGoogleSignatureOnWindowsTested=$false} | ConvertTo-Json -Compress
 } finally { $env:ProgramData=$previousProgramData; $env:ProgramFiles=$previousProgramFiles }
