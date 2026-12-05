@@ -33,5 +33,12 @@
     "originalSourceUntouched": true,
     "unchangedBaselineFiles": 19,
     "unchangedClaimSections": 3
+  },
+  "installer": {
+    "parserForms": 3,
+    "extractedFilesMatch": 37,
+    "corruptZipRejected": true,
+    "launchDispatchMockPassed": true,
+    "publishedDownloadVerified": false
   }
 }
