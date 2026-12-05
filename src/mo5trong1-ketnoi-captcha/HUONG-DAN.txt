@@ -1,12 +1,17 @@
-MO5TRONG1 KETNOI CAPTCHA 1.2.3
+MO5TRONG1 KETNOI CAPTCHA 1.2.4
 
 Ban rieng duoc tach tu ketnoi 1.1.2; giu ban cu de doi chieu.
 
 CAI VA CHAY
-- Can Windows x64, Node.js 22+, Google Chrome va Visual C++ Runtime x64.
+- Can Windows x64, Google Chrome va Visual C++ Runtime x64.
+  Node.js 22 va npm duoc tai/kiem tra tu dong, khong can Node he thong.
 - Dong chuong trinh cu, mo start.cmd. Chrome duoc chon tu dong, 400x900.
-- start.cmd uu tien Node 22 rieng neu da sua Runtime. Lenh tai ban moi
-  tu tim va chep Node 22, link va cookie tu ban cu tren cung Desktop.
+- Node 22 dung chung tai %LOCALAPPDATA%\MO5Runtime\node-v22.21.1-win-x64.
+  Kiem tra SHA256 ZIP, du 2313 tep va chay thu npm truoc khi su dung.
+  Bo thieu tep se duoc tai lai; khong chep Runtime private tu ban cu.
+- Lenh tai ban moi chi chuyen link va cookie tu cung mot ban cu.
+  start.cmd kiem tra npm thuc su nap duoc semver, walk-up-path va config.
+- Neu npm ci loi, doc loi cu the; khong mac dinh ket luan la loi mang.
 - Link HTTPS: Enter de giu link da luu/mac dinh. Mac dinh:
   https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48
 - Lan dau tai khoang 156 MB mo hinh co ban + 434 MB mo hinh bo sung.
