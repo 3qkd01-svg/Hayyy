@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {targetFromText,targetSelection,multiViewSelection,MATCH_POLICY} from './selection.mjs';
+import {onApplicationPath} from '../app-routes.mjs';
 
 export function retryDelayFromHeader(value){
   if(!value)return 0;
@@ -23,7 +24,7 @@ export async function captureChallenge(page,origin){
 }
 
 export function watchVerification({page,origin,classifier,reportDirectory,log=console.log,pollMs=500,maxSubmissions=1,
-  resumeUrl=null,resumeDelayMs=3000,retryChallenges=false,retryDelayMs=3000,retryMaxDelayMs=30000,
+  resumeUrl=null,resumeDelayMs=500,retryChallenges=false,retryDelayMs=5000,retryMaxDelayMs=5000,
   submissionTimeoutMs=15000,challengeTimeoutMs=15000,canAct=()=>true,initialRetryAt=0,
   screenshot=async file=>page.locator('.imgs-container').screenshot({path:file,timeout:1000,animations:'disabled'})}={}){
   let stopped=false,busy=null,seen=null,manual=false,pending=null,pendingAt=0,programRequestUntil=0,resumeAt=0,retry=null,missingSince=Date.now();
@@ -58,7 +59,7 @@ export function watchVerification({page,origin,classifier,reportDirectory,log=co
     const location=response.headers().location;
     const redirect=location?new URL(location,response.url()):null,redirectPath=redirect?.pathname??null;
     event('server-response',{status:response.status(),redirectPath,redirectSameOrigin:redirect?.origin===origin});
-    if(redirect?.origin===origin&&redirectPath==='/'&&response.status()>=300&&response.status()<400)resumeAt=Date.now()+resumeDelayMs;
+    if(response.status()>=200&&response.status()<400&&(!redirect||redirect.origin===origin&&!redirectPath.startsWith('/__verify/')))resumeAt=Date.now()+resumeDelayMs;
     if(redirectPath?.startsWith('/__verify/'))scheduleRetry('returned-to-verification');
   }catch{}};
   const onRequest=request=>{try{const u=new URL(request.url());if(u.origin===origin&&u.pathname==='/__verify/submit'&&request.method()==='POST'){
@@ -95,11 +96,12 @@ export function watchVerification({page,origin,classifier,reportDirectory,log=co
       }
       if(report.observed){
         const onApp=await page.evaluate(expected=>location.origin===expected&&!location.pathname.startsWith('/__verify/')&&!!document.querySelector('#app')?.__vue__,origin).catch(()=>false);
-        if(onApp&&!report.cleared){retry=null;report.nextRetryAt=null;report.cleared=true;report.phase='application-reached';report.clearedBy=pending&&!manual?'program-submission':'user-or-site';event('application-reached');log('DA TOI TRANG UNG DUNG. Can dang nhap neu trang yeu cau.');}
-        if(!onApp&&canAct()&&resumeTarget&&resumeAt&&Date.now()>=resumeAt&&!report.resumeAttempts){
+        const correctApp=onApp&&(!resumeTarget||onApplicationPath(page.url(),resumeTarget.href));
+        if(correctApp&&!report.cleared){retry=null;report.nextRetryAt=null;report.cleared=true;report.phase='application-reached';report.clearedBy=pending&&!manual?'program-submission':'user-or-site';event('application-reached');log('DA TOI TRANG UNG DUNG. Can dang nhap neu trang yeu cau.');}
+        if(!correctApp&&canAct()&&resumeTarget&&resumeAt&&Date.now()>=resumeAt&&!report.resumeAttempts){
           const current=new URL(page.url());
-          if(current.origin===origin&&current.pathname==='/'&&current.href!==resumeTarget.href){
-            report.resumeAttempts++;event('resume-application',{path:resumeTarget.pathname});log('Trang ve /. Thu mo lai link ung dung MOT lan.');
+          if(current.origin===origin&&!current.pathname.startsWith('/__verify/')&&!onApplicationPath(current.href,resumeTarget.href)){
+            report.resumeAttempts++;event('resume-application',{path:resumeTarget.pathname});log('Da xac minh. Mo lai link chat co duong dan /mobile/.');
             await page.goto(resumeTarget.href,{waitUntil:'domcontentloaded',timeout:10000}).catch(()=>event('resume-navigation-error'));
           }
         }

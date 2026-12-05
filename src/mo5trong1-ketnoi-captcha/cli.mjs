@@ -14,6 +14,7 @@ import {launchBrowser,startupDiagnostic,startupHint} from './browser-start.mjs';
 import {createCaptchaGate} from './captcha-gate.mjs';
 import {createVision} from './captcha/vision.mjs';
 import {CHAT_LEAD_MS,RELOAD_LEAD_MS,WAITING_HASH} from './round-preparation.mjs';
+import {applicationUrls} from './app-routes.mjs';
 
 const root=fileURLToPath(new URL('./',import.meta.url));
 export const DEFAULT_LINK='https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48';
@@ -31,7 +32,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     const saved=await loadSavedLogin(base),suggested=saved.url??DEFAULT_LINK;
     const entered=await rl.question('Link HTTPS (Enter de giu '+suggested+'): ');
     const link=new URL(normalizeTargetUrl(entered,suggested));link.hash=WAITING_HASH;
-    const target=link.href,origin=link.origin,stored=savedStateFor(saved,target);
+    const routes=applicationUrls(link.href),target=routes.waiting,origin=link.origin,stored=savedStateFor(saved,target);
     const ledger=await openLedger(base,origin);
     browserChoice='chrome';stage='browser-launch';
     console.log('Tu dong dung Google Chrome; khung trang 400x900.');
@@ -51,18 +52,19 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     session.captcha=createCaptchaGate({page,origin,waitingUrl:target,signal,reportDirectory:join(base,'reports'),
       canAct:()=>!session.active||session.active.navigationRestoreAllowed?.()!==false,
       classifierFactory:()=>classifierFactory({directory:modelDirectory,signal})});
-    console.log('mo5trong1 KET NOI CAPTCHA 1.2.1: Chrome; 400x900; ID that tu chat; toi da 5 API/mot ID/phien.');
+    console.log('mo5trong1 KET NOI CAPTCHA 1.2.2: Chrome; 400x900; ID that tu chat; toi da 5 API/mot ID/phien.');
     console.log('Phut 55 tai lai; phong cho /lottery/48; HH:59:50 vao chat. Theo doi /__verify/check lien tuc.');
     console.log('Chuan bi mo hinh: khoang 156 MB co ban + 434 MB bo sung lan dau; tep hop le duoc dung lai.');
     stage='captcha-model';await session.captcha.prepare();if(signal.aborted)return {ok:true};
     console.log('Tu dang nhap/xac minh tren web. Cho toi da 120 giay sau buoc mo trang.');
     stage='web-navigation';session.startup={navigationStartedAt:Date.now(),navigationMs:null,loginWaitMs:null};const navigationMono=performance.now();
-    try{await page.goto(target,{waitUntil:'domcontentloaded',timeout:60000});}
+    try{await page.goto(routes.home,{waitUntil:'domcontentloaded',timeout:60000});}
     catch{if(signal.aborted)return {ok:true};console.log('Trang dang tai cham; tiep tuc cho dang nhap.');}
     session.startup.navigationMs=Math.round(performance.now()-navigationMono);
     stage='captcha-check';await session.captcha.ensure({deadlineAt:Date.now()+captchaTimeoutMs,waitForVerification:true,cancelled:()=>signal.aborted||session.navigation.failed()});
     stage='web-login';const loginMono=performance.now();await waitForLogin(page,{timeoutMs:loginTimeoutMs,cancelled:()=>signal.aborted||session.navigation.failed()});session.startup.loginWaitMs=Math.round(performance.now()-loginMono);
     if(new URL(page.url()).origin!==origin)throw Error('WEB_ORIGIN_CHANGED_USE_FINAL_LINK');
+    stage='waiting-room';await session.navigation.home();
     stage='session-save';await persistence.checkpoint('login');
     stage='schedule';let first=true,startAt=firstStartAt??nextSlot();
     while(!signal.aborted){
@@ -82,7 +84,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
       console.log('Da ve phong cho /lottery/48.');startAt=nextSlot(Math.max(startAt,Date.now()));
     }
   }catch(error){if(!signal.aborted){
-    failure=startupDiagnostic(error,{stage,selection:browserChoice});failure.release='1.2.1-ketnoi-captcha';
+    failure=startupDiagnostic(error,{stage,selection:browserChoice});failure.release='1.2.2-ketnoi-captcha';
     if(error.message==='CAPTCHA_OR_APP_NOT_READY'){failure.stage='captcha-check';failure.errorCode='CAPTCHA_OR_APP_NOT_READY';}
     if(session?.captcha)failure.captcha=session.captcha.snapshot();
     if(session?.navigation){failure.siteNavigation=session.navigation.snapshot();if(session.navigation.failed())failure.errorCode='SITE_NAVIGATION_BLOCKED';}

@@ -17,6 +17,7 @@ export async function prepareConnectionRound(session,{startAt,endAt,leadMs=CHAT_
   await session.navigation.home({latestAt:endAt});check();mark('waiting-room-entered');
   while(Date.now()<enterAt){check();await delay(Math.max(1,Math.min(pollMs,enterAt-Date.now())));}
   await session.captcha?.ensure({deadlineAt:endAt,cancelled});check();
+  await waitForLogin(page,{timeoutMs:Math.max(1,Math.min(120000,endAt-Date.now())),cancelled,pollMs});check();
   mark('return-chat-requested');
   let settled=false,routed=false;
   void page.evaluate(({enterAt,endAt})=>{

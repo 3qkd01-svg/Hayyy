@@ -23,14 +23,14 @@ with ZipFile(baseline) as old:
         before = old.read('mo5trong1-ketnoi/session.mjs').decode()
         after = (source / 'session.mjs').read_text()
         assert before[before.index(begin):before.index(end)] == after[after.index(begin):after.index(end)], begin
-names += ['captcha-gate.mjs','round-preparation.mjs']
+names += ['captcha-gate.mjs','round-preparation.mjs','app-routes.mjs']
 names += ['captcha/' + name for name in ['model-assets.mjs','model-source-manifest.json','refiner-source-manifest.json',
     'vision.mjs','selection.mjs','refinement.mjs','watcher.mjs']]
 names = sorted(names)
-assert len(names) == len(set(names)) == 37
+assert len(names) == len(set(names)) == 38
 assert len(frozen) == 19
 version = json.loads((source/'package.json').read_text())['version']
-assert version == '1.2.1'
+assert version == '1.2.2'
 target = root/f'dist/mo5trong1-ketnoi-captcha-{version}.zip'
 target.parent.mkdir(exist_ok=True)
 with ZipFile(target,'w',ZIP_DEFLATED,compresslevel=9) as z:

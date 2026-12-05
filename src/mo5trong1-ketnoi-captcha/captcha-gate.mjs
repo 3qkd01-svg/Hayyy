@@ -1,14 +1,16 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {watchVerification,retryDelayFromHeader} from './captcha/watcher.mjs';
 import {within} from './legacy/startup-link120.mjs';
+import {applicationUrls,onApplicationPath} from './app-routes.mjs';
 
 export function verificationUrl(value,origin){
   try{const url=new URL(value);return url.origin===origin&&url.pathname.startsWith('/__verify/');}catch{return false;}
 }
 export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,signal,reportDirectory,
   canAct=()=>true,log=console.log,pollMs=500,watcherPollMs=250,watcherFactory=watchVerification,
-  retryDelayMs=3000,retryMaxDelayMs=30000}={}){
+  retryDelayMs=5000,retryMaxDelayMs=5000}={}){
   if(new URL(waitingUrl).origin!==origin)throw Error('WEB_ORIGIN_CHANGED_USE_FINAL_LINK');
+  const routes=applicationUrls(waitingUrl);
   let closed=false,paused=0,checking=null,watcher=null,episodeController=null,modelPromise=null,model=null,modelError=null;
   let cached={app:false,challenge:false,document:null},episode=null,lastManualLog=false,predictionTail=Promise.resolve(),rateLimitUntil=0;
   const episodes=[];
@@ -48,13 +50,37 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
     const state=await page.evaluate(expected=>{
       const button=document.querySelector('#submit-btn');
       return {app:location.origin===expected&&!!document.querySelector('#app')?.__vue__,
+        documentId:performance.timeOrigin,
         challenge:!!button&&!!button.getClientRects().length&&document.querySelectorAll('.imgs-container .img-wrapper').length===6};
     },origin).catch(()=>({app:false,challenge:false}));
     if(closed||paused||signal?.aborted)return;
-    cached={app:url.origin===origin&&!verificationUrl(url.href,origin)&&state.app,
+    cached={app:onApplicationPath(url.href,waitingUrl)&&!verificationUrl(url.href,origin)&&state.app,
       challenge:verificationUrl(url.href,origin)||state.challenge,document:url.origin+url.pathname+url.search};
     updateEpisode();
-    if(cached.app&&!cached.challenge){if(watcher)await finishEpisode();return;}
+    if(cached.app&&!cached.challenge){
+      if(watcher&&episode){
+        if(!canAct())return;
+        const currentEpisode=episode;
+        const routeTo=async target=>page.evaluate(({target,documentId})=>{
+          if(performance.timeOrigin!==documentId)return false;
+          const destination=new URL(target);
+          if(location.origin!==destination.origin)return false;
+          location.hash=destination.hash;return true;
+        },{target,documentId:state.documentId}).catch(()=>false);
+        if(!episode.chatRequestedAt){
+          episode.phase='returning-chat';
+          if(await routeTo(routes.chat))currentEpisode.chatRequestedAt=Date.now();
+          return;
+        }
+        if(!episode.homeRequestedAt){
+          episode.phase='returning-home';
+          if(await routeTo(routes.home))currentEpisode.homeRequestedAt=Date.now();
+          return;
+        }
+        await finishEpisode();
+      }
+      return;
+    }
     if(url.origin!==origin||!cached.challenge||watcher||!canAct())return;
     episodeController=new AbortController();episode={startedAt:Date.now(),finishedAt:null,phase:'detected',
       observed:0,attempts:0,automaticRequests:0,pageRequests:0,target:null,reason:null,modelError:null};
@@ -71,7 +97,7 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
       });
       predictionTail=task.catch(()=>{});return task;
     }};
-    watcher=watcherFactory({page,origin,classifier:guarded,reportDirectory,resumeUrl:waitingUrl,
+    watcher=watcherFactory({page,origin,classifier:guarded,reportDirectory,resumeUrl:routes.chat,
       retryChallenges:true,retryDelayMs,retryMaxDelayMs,
       initialRetryAt:rateLimitUntil,
       canAct:()=>!closed&&!paused&&!episodeSignal.aborted&&!signal?.aborted&&Date.now()>=rateLimitUntil&&canAct(),pollMs:watcherPollMs,log});

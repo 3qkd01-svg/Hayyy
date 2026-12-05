@@ -1,0 +1,55 @@
+{
+  "release": "1.2.2-ketnoi-captcha",
+  "baseline": "mo5trong1-ketnoi1.1.2",
+  "tests": {
+    "localPassed": 21,
+    "localFailed": 0,
+    "realTargetTested": false,
+    "nativeWindowsTested": false
+  },
+  "schedule": {
+    "timezone": "Asia/Ho_Chi_Minh",
+    "hours": [
+      11,
+      13,
+      15,
+      17,
+      19,
+      21
+    ],
+    "reloadLeadMs": 300000,
+    "chatLeadMs": 10000,
+    "waitingHash": "#/lottery/48"
+  },
+  "captcha": {
+    "continuous": true,
+    "retryUntilApplicationReady": true,
+    "maximumChallengeReloads": null,
+    "automaticConfirmationsPerChallenge": 1,
+    "retryDelayMs": 5000,
+    "maximumBackoffMs": 5000,
+    "respectsRetryAfter": true,
+    "requiresConfiguredApplicationPath": true,
+    "postVerificationFlow": [
+      "mobile-chat",
+      "home",
+      "confirmed-login",
+      "lottery48"
+    ],
+    "modelsDownloadedSeparately": true
+  },
+  "integrity": {
+    "sha256": "faa1b08911365bc222912162d8ac68ade8abd0a5fb9721ce2fe73fd3120dbc67",
+    "files": 38,
+    "unchangedBaselineFiles": 19,
+    "unchangedClaimSections": 3
+  },
+  "installer": {
+    "parserForms": 3,
+    "extractedFilesMatch": 38,
+    "corruptZipRejected": true,
+    "loginAndRepairedNodeRestored": true,
+    "oldLockNotCopied": true,
+    "publishedDownloadVerified": false
+  }
+}

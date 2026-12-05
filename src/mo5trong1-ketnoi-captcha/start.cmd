@@ -1,6 +1,7 @@
 @echo off
 setlocal DisableDelayedExpansion
 cd /d "%~dp0"
+if exist "%~dp0private\runtime\node-v22.21.1-win-x64\node.exe" set "PATH=%~dp0private\runtime\node-v22.21.1-win-x64;%PATH%"
 where node >nul 2>nul
 if errorlevel 1 (
   echo Can Node.js 22+ va Google Chrome.

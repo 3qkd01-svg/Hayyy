@@ -1,10 +1,12 @@
-MO5TRONG1 KETNOI CAPTCHA 1.2.1
+MO5TRONG1 KETNOI CAPTCHA 1.2.2
 
 Ban rieng duoc tach tu ketnoi 1.1.2; giu ban cu de doi chieu.
 
 CAI VA CHAY
 - Can Windows x64, Node.js 22+, Google Chrome va Visual C++ Runtime x64.
 - Dong chuong trinh cu, mo start.cmd. Chrome duoc chon tu dong, 400x900.
+- start.cmd uu tien Node 22 rieng neu da sua Runtime. Lenh tai ban moi
+  tu tim va chep Node 22, link va cookie tu ban cu tren cung Desktop.
 - Link HTTPS: Enter de giu link da luu/mac dinh. Mac dinh:
   https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48
 - Lan dau tai khoang 156 MB mo hinh co ban + 434 MB mo hinh bo sung.
@@ -31,16 +33,19 @@ TU DONG XAC MINH
 - Doc du 6 anh, chon tat ca o khop; kiem tra bo sung cac o chua ro.
 - Anh chua chac, nhom dong vat chua ho tro hoac may chu tu choi:
   tai bo anh moi bang GET va nhan dang lai. Khong gioi han so lan doi.
-- Cho 3 giay giua cac lan doi, tang dan toi 30 giay neu van chua thong;
-  ton trong Retry-After khi may chu bao 429. Khong tu tat kiem tra nay.
+- Cho co dinh 5 giay giua cac lan doi; khong tang dan len 30 giay.
+  Neu may chu bao 429, van cho du Retry-After ma may chu yeu cau.
 - Moi bo anh chi bam Xac nhan mot lan; khong gui lai cung thu thach.
   Bo anh khong doi sau khi tai lai thi tiep tuc cho va doi anh.
 - Chi coi thanh cong khi trang ung dung that da tai len; bam Xac nhan
   hay nhan HTTP 200 rieng le khong du de bao da vuot CAPTCHA.
 - Nhan Enter de dung bat ky luc nao. Neu ban tu chon anh, tu dong
   tam dung de khong ghi de lua chon. Loi mo hinh can xu ly thu cong.
-- Sau khi ung dung tai len thanh cong, dot CAPTCHA ke tiep lai co the
-  tu xu ly. Khong phai chi giai mot lan roi tat ca ngay.
+- Sau khi xac minh: mo link chat cu day du /mobile/, ve trang chu #/,
+  cho dang nhap toi da 120 giay, roi vao #/lottery/48 (xo so 75 giay).
+- Trang o / du co #app van chua du de coi la da vao dung ung dung.
+  Chi bao san sang sau khi da quay lai dung duong dan /mobile/.
+- Dot CAPTCHA ke tiep van co the tu xu ly nhu tren.
 - Ho tro dang 6 anh va 13 nhom dong vat da kiem tra; khong cam ket
   giai dung moi CAPTCHA hay loai anh bat ky.
 - Reload theo lich se huy nhan dang cu truoc khi tai trang moi.
@@ -61,7 +66,9 @@ CAC CHUC NANG KETNOI GIU NGUYEN
 
 LUU DANG NHAP
 - Van dung link-login/link.json va cookie-tai-khoan/session.json.
-- Muon giu phien cu: dong ban cu, chep HAI thu muc tren sang ban moi.
+- Lenh PowerShell tu tim ban cu gan nhat va chep HAI thu muc tren
+  tu CUNG MOT ban cu; khong ghep cookie tu nhieu tai khoan.
+- Neu ban cu da chuyen noi khac, co the chep hai thu muc thu cong.
   Chi khoi phuc neu dung mien; trang van co the bat dang nhap lai.
 - Khong gui cookie, token, mat khau hay hai thu muc nay qua chat.
 - Ban ZIP khong chua phien dang nhap, anh CAPTCHA hay mo hinh da tai.

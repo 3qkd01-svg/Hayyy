@@ -44,7 +44,7 @@ export function createScheduledReload(session,{startAt,enterAt,mark=()=>{},cance
         report.state='checking-captcha';mark('scheduled-reload-captcha-check');
         try{await session.captcha.ensure({deadlineAt:enterAt-500,cancelled:cancelledNow});}
         catch(error){if(error.message!=='CAPTCHA_OR_APP_NOT_READY')throw error;report.state='captcha-not-ready';mark('scheduled-reload-captcha-not-ready');return;}
-        report.captcha=session.captcha.snapshot(scheduledAt-1000);await session.navigation.home({latestAt:enterAt});
+        report.captcha=session.captcha.snapshot(scheduledAt-1000);
       }
       report.state='checking-login';
       await waitForLogin(session.page,{timeoutMs:loginTimeoutMs,cancelled:cancelledNow,pollMs:Math.min(pollMs,250)});
