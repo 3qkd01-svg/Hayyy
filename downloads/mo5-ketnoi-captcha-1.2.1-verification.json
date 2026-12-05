@@ -39,10 +39,11 @@
     "unchangedClaimSections": 3
   },
   "installer": {
-    "publishedDownloadVerified": false,
+    "publishedDownloadVerified": true,
     "parserForms": 3,
     "extractedFilesMatch": 37,
     "corruptZipRejected": true,
-    "launchDispatchMockPassed": true
+    "launchDispatchMockPassed": true,
+    "publishedInstallerCommit": "16b58d666fa117333a4aba19234419982a61e137"
   }
 }
