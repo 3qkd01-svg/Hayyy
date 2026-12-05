@@ -1,11 +1,11 @@
 param([string]$RepositoryRoot)
 $ErrorActionPreference = 'Stop'
-$installer = Join-Path $RepositoryRoot 'downloads/install-mo5-ketnoi-captcha-1.2.1.ps1'
-$global:M5cMockZip = Join-Path $RepositoryRoot 'dist/mo5trong1-ketnoi-captcha-1.2.1.zip'
+$installer = Join-Path $RepositoryRoot 'downloads/install-mo5-ketnoi-captcha-1.2.2.ps1'
+$global:M5cMockZip = Join-Path $RepositoryRoot 'dist/mo5trong1-ketnoi-captcha-1.2.2.zip'
 $global:M5cLaunches = 0
 function Invoke-WebRequest {
     param($Uri,$OutFile,$TimeoutSec,[switch]$UseBasicParsing)
-    if ($Uri -ne 'https://raw.githubusercontent.com/3qkd01-svg/t-ng-ng-nh-p/932afddb36e3cd9bcb3b02c868de5d31c4a20c1b/downloads/mo5trong1-ketnoi-captcha-1.2.1.zip') { throw 'Unexpected URL' }
+    if ($Uri -ne 'https://raw.githubusercontent.com/3qkd01-svg/t-ng-ng-nh-p/772d59ae6fc0b2deb92e5e37058720db97ebb23c/downloads/mo5trong1-ketnoi-captcha-1.2.2.zip') { throw 'Unexpected URL' }
     [IO.File]::Copy($global:M5cMockZip,$OutFile)
 }
 function Start-Process {
@@ -20,21 +20,35 @@ foreach ($text in @($source,('& {' + "`n" + $source + "`n}"),($source.Replace("`
     $null = [Management.Automation.Language.Parser]::ParseInput($text,[ref]$tokens,[ref]$errors)
     if ($errors.Count -ne 0) { throw 'PowerShell parser failed' }
 }
-$result = & $installer -DestinationParent $parent -SkipLaunch
+$result = & $installer -DestinationParent $parent -SkipLaunch -SkipRestore
 if ($global:M5cLaunches -ne 0) { throw 'SkipLaunch was ignored' }
-$names = @(Get-Content -Raw -LiteralPath (Join-Path $RepositoryRoot 'downloads/mo5-ketnoi-captcha-1.2.1-files.json') | ConvertFrom-Json)
+$names = @(Get-Content -Raw -LiteralPath (Join-Path $RepositoryRoot 'downloads/mo5-ketnoi-captcha-1.2.2-files.json') | ConvertFrom-Json)
 foreach ($name in $names) {
     $original = Join-Path (Join-Path $RepositoryRoot 'src/mo5trong1-ketnoi-captcha') $name
     $extracted = Join-Path $result.Directory $name
     if ((Get-FileHash -LiteralPath $original).Hash -ne (Get-FileHash -LiteralPath $extracted).Hash) { throw ('Extracted bytes differ: ' + $name) }
 }
-if ((Get-ChildItem -LiteralPath $result.Directory -File -Force -Recurse).Count -ne 37) { throw 'Wrong file count' }
+if ((Get-ChildItem -LiteralPath $result.Directory -File -Force -Recurse).Count -ne 38) { throw 'Wrong file count' }
 $launched = & $installer -DestinationParent $parent
 if ($global:M5cLaunches -ne 1) { throw 'Expected one launcher' }
+$old = Join-Path $parent 'mo5-ketnoi-captcha-1.2.1-old/mo5trong1-ketnoi-captcha'
+$oldNode = Join-Path $old 'private/runtime/node-v22.21.1-win-x64'
+New-Item -ItemType Directory -Path (Join-Path $old 'link-login'),(Join-Path $old 'cookie-tai-khoan'),(Join-Path $oldNode 'node_modules/npm/bin') -Force | Out-Null
+[IO.File]::WriteAllText((Join-Path $old 'package.json'),'{"name":"mo5trong1-ketnoi-captcha"}')
+[IO.File]::WriteAllText((Join-Path $old 'link-login/link.json'),'fake-saved-link')
+[IO.File]::WriteAllText((Join-Path $old 'cookie-tai-khoan/session.json'),'fake-saved-session')
+[IO.File]::WriteAllText((Join-Path $oldNode 'node.exe'),'fake-private-node')
+[IO.File]::WriteAllText((Join-Path $oldNode 'node_modules/npm/bin/npm-cli.js'),'fake-private-npm')
+[IO.File]::WriteAllText((Join-Path $old 'private/mo5trong1.lock'),'do-not-copy-this-lock')
+$restored = & $installer -DestinationParent $parent -SkipLaunch
+foreach ($name in @('link-login/link.json','cookie-tai-khoan/session.json','private/runtime/node-v22.21.1-win-x64/node.exe','private/runtime/node-v22.21.1-win-x64/node_modules/npm/bin/npm-cli.js')) {
+    if ([IO.File]::ReadAllText((Join-Path $old $name)) -cne [IO.File]::ReadAllText((Join-Path $restored.Directory $name))) { throw ('Migration differs: ' + $name) }
+}
+if ((Test-Path -LiteralPath (Join-Path $restored.Directory 'private/mo5trong1.lock')) -or $global:M5cLaunches -ne 1) { throw 'Migration copied an old lock or launched unexpectedly' }
 $bad = Join-Path $parent 'bad.zip';[IO.File]::WriteAllText($bad,'bad download');$global:M5cMockZip = $bad
 $caught = $false
 try { $null = & $installer -DestinationParent $parent } catch {
     if ($_.Exception.Message -notlike '*ZIP SHA256*') { throw };$caught = $true
 }
 if (-not $caught -or $global:M5cLaunches -ne 1) { throw 'Corrupt ZIP reached launcher' }
-[PSCustomObject]@{Passed=$true;ParserForms=3;ExtractedFiles=$names.Count;CorruptZipRejected=$true;NativeWindowsLaunchTested=$false} | ConvertTo-Json -Compress
+[PSCustomObject]@{Passed=$true;ParserForms=3;ExtractedFiles=$names.Count;CorruptZipRejected=$true;LoginAndNodeRestored=$true;OldLockNotCopied=$true;NativeWindowsLaunchTested=$false} | ConvertTo-Json -Compress
