@@ -1,0 +1,58 @@
+MO5VERIFY TEST 0.1.0 - BAN THU RIENG BUOC XAC MINH
+
+Day la ban thu CAPTCHA, chua ghep vao 5trong1 va KHONG tu mo hong bao.
+Giu nguyen ban 5trong1 dang dung. Khong can chep cookie hay mat khau sang day.
+
+YEU CAU
+- Windows Server 2019 x64, Node.js 22 tro len, Google Chrome.
+- Ket noi Internet de tai thu vien npm va mo hinh tu Hugging Face lan dau.
+- Mo hinh khoang 156 MB; thu vien chay mo hinh con can them dung luong.
+- Khong can API key. Mo hinh xu ly anh tren may dang chay chuong trinh.
+
+CACH CHAY
+1. Chay start.cmd. Lan dau chuong trinh cai dung phien ban thu vien da khoa.
+2. Nhap link HTTPS hoac nhan Enter de giu link mac dinh/da luu.
+3. Doi tai va kiem tra SHA256 cua mo hinh truoc khi Chrome mo.
+   Tep mo hinh luu tai %LOCALAPPDATA%\MO5VERIFY\models\clip-6b7c523703ae.
+   Cac lan sau kiem tra va dung lai tep nay, khong tai lai neu van hop le.
+4. Chrome dung khung hien thi 400x900. Day van la Chrome Windows.
+   Trang duoc mo tu link ung dung binh thuong, khong ep vao /__verify/check.
+5. Neu gap CAPTCHA 6 anh dong vat phu hop, chuong trinh doc anh dang hien,
+   chon tat ca anh khop va bam nut Xac nhan cua trang MOT lan.
+6. Anh mo ho, cau hoi la, trang da doi hoac ban dang tu chon anh thi dung
+   tu dong. Ban van co the chon va xac nhan thu cong trong Chrome.
+7. Neu trang yeu cau dang nhap, ban tu dang nhap. Khi phat hien dang nhap,
+   chuong trinh thu vao #/chatRoom. Ban thu KHONG gui lenh nhan hong bao.
+8. Nhan Enter trong cua so lenh hoac dong Chrome de dung va ghi bao cao.
+
+LINK VA PHIEN DANG NHAP
+- Link duoc luu cuc bo trong private/link.json.
+- Phien Chrome cua ban thu doc lap voi phan mem 5trong1 hien tai.
+- Phien thu nay khong luu/xuat cookie tai khoan. Co the can dang nhap lai
+  moi lan mo ban thu. Chua thay doi chuc nang luu dang nhap cua 5trong1.
+
+BAO CAO
+- reports/verify-test-*.json ghi thoi gian, buoc da chay, diem nhan dang,
+  so lan bam/gui va ma HTTP. Khong luu noi dung cookie, token hay mat khau.
+- Neu anh mo ho, co the luu reports/captcha-*.png chi chua luoi anh CAPTCHA.
+- HTTP 200/302 rieng le khong co nghia la da qua xac minh. Chi ghi
+  application-reached khi thay ung dung Vue tren dung ten mien ngoai
+  /__verify/. Day cung chua co nghia da dang nhap hay vao duoc phong chat;
+  hai trang thai nay duoc ghi rieng trong readiness.
+- Neu may chu tra ve CAPTCHA hoac HTTP 429, chuong trinh khong tu gui lap.
+
+GIOI HAN CUA BAN THU
+- Da thu mo hinh that tren anh mau va kiem thu thao tac tren trang cuc bo.
+- Trang dich chua xac nhan vuot qua CAPTCHA trong cac lan thu o Codex.
+  Cac lan POST ghi duoc da tra ve trang xac minh. Chua ket luan nguyen nhan.
+- Chua chay truc tiep tren VPS Windows cua ban. Can ban chay ban thu nay
+  va gui JSON de xac dinh ket qua voi Chrome va duong mang thuc te.
+- Diem mo hinh la diem so sanh giua cac nhan dong vat, khong phai xac suat
+  dam bao dung. Khong cam ket vuot CAPTCHA, tranh CAPTCHA hay tang toc
+  ket noi may chu. Khong thay doi chung chi TLS hay tat kiem tra HTTPS.
+
+XU LY LOI
+- BROWSER_NOT_FOUND: cai Google Chrome, sau do mo lai start.cmd.
+- MODEL_RUNTIME_OR_DOWNLOAD_FAILED: kiem tra ket noi npm/Hugging Face va
+  gui JSON. Khong xoa ca thu muc mo hinh neu chua biet tep nao bi loi.
+- Khong gui cookie, token, mat khau hay thu muc private cho nguoi khac.

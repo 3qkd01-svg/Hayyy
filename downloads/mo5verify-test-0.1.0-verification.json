@@ -1,0 +1,97 @@
+{
+  "build": "mo5verify-test",
+  "version": "0.1.0",
+  "reviewDateHanoi": "2026-12-05",
+  "scope": "Separate CAPTCHA-only pilot. No red-envelope claim requests.",
+  "tests": {
+    "nodePassed": 15,
+    "nodeFailed": 0,
+    "headlessBrowserFixtureCases": 6,
+    "cliCases": 3,
+    "nativeWindowsExecuted": false
+  },
+  "model": {
+    "modelRevision": "6b7c523703ae26e39be4b03774966f8571c7f523",
+    "loadMs": 1571,
+    "batches": [
+      {
+        "sampleSet": 0,
+        "target": "cow",
+        "inferenceMs": 246,
+        "selection": {
+          "ready": true,
+          "indices": [
+            1,
+            2
+          ]
+        },
+        "expected": null,
+        "exactSetMatch": null,
+        "humanAnnotationUncertainty": "Two cropped animal pictures have uncertain species; reference selection is incomplete."
+      },
+      {
+        "sampleSet": 1,
+        "target": "pig",
+        "inferenceMs": 211,
+        "selection": {
+          "ready": true,
+          "indices": [
+            3
+          ]
+        },
+        "expected": [
+          3
+        ],
+        "exactSetMatch": true,
+        "humanAnnotationUncertainty": null
+      },
+      {
+        "sampleSet": 2,
+        "target": "chicken",
+        "inferenceMs": 216,
+        "selection": {
+          "ready": true,
+          "indices": [
+            4
+          ]
+        },
+        "expected": [
+          4
+        ],
+        "exactSetMatch": true,
+        "humanAnnotationUncertainty": null
+      },
+      {
+        "sampleSet": 3,
+        "target": "snake",
+        "inferenceMs": 207,
+        "selection": {
+          "ready": true,
+          "indices": [
+            2
+          ]
+        },
+        "expected": [
+          2
+        ],
+        "exactSetMatch": true,
+        "humanAnnotationUncertainty": null
+      }
+    ]
+  },
+  "targetSite": {
+    "automaticVerificationAccepted": false,
+    "observedSubmissionResult": "Recorded POST requests redirected back to /__verify/check. Cause unresolved.",
+    "cloudDiagnosticTransport": "TLS-verified API forwarding through Cloud proxy; native Chromium does not trust the environment proxy CA."
+  },
+  "modelScoreMeaning": "Relative scores among animal labels, not calibrated correctness probabilities.",
+  "artifact": {
+    "zip": "mo5verify-test-0.1.0.zip",
+    "sha256": "da66337d7725c1a0c91c187e764f83a92f424459a4ef3192f22a2c147a42cd97",
+    "files": 13
+  },
+  "existingConnectionBuildUnchanged": {
+    "comparedToCommit": "4fa93f380953c3386fc2265c16174bb48c427d62",
+    "files": 28
+  }
+}
