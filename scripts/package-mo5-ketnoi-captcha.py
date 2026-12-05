@@ -29,8 +29,9 @@ names += ['captcha/' + name for name in ['model-assets.mjs','model-source-manife
 names = sorted(names)
 assert len(names) == len(set(names)) == 37
 assert len(frozen) == 19
-assert json.loads((source/'package.json').read_text())['version'] == '1.2.0'
-target = root/'dist/mo5trong1-ketnoi-captcha-1.2.0.zip'
+version = json.loads((source/'package.json').read_text())['version']
+assert version == '1.2.1'
+target = root/f'dist/mo5trong1-ketnoi-captcha-{version}.zip'
 target.parent.mkdir(exist_ok=True)
 with ZipFile(target,'w',ZIP_DEFLATED,compresslevel=9) as z:
     for name in names:
@@ -46,5 +47,5 @@ digest=hashlib.sha256(target.read_bytes()).hexdigest()
 target.with_suffix('.sha256').write_text(digest+'  '+target.name+'\n')
 manifest={'zip':str(target),'sha256':digest,'bytes':target.stat().st_size,'files':len(names),
           'unchangedBaselineFiles':len(frozen),'unchangedClaimSections':3,'fileList':names}
-(root/'dist/mo5trong1-ketnoi-captcha-1.2.0-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+(root/f'dist/mo5trong1-ketnoi-captcha-{version}-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print(json.dumps(manifest))

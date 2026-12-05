@@ -1,15 +1,16 @@
 import {setTimeout as delay} from 'node:timers/promises';
-import {watchVerification} from './captcha/watcher.mjs';
+import {watchVerification,retryDelayFromHeader} from './captcha/watcher.mjs';
 import {within} from './legacy/startup-link120.mjs';
 
 export function verificationUrl(value,origin){
   try{const url=new URL(value);return url.origin===origin&&url.pathname.startsWith('/__verify/');}catch{return false;}
 }
 export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,signal,reportDirectory,
-  canAct=()=>true,log=console.log,pollMs=500,watcherPollMs=250,watcherFactory=watchVerification}={}){
+  canAct=()=>true,log=console.log,pollMs=500,watcherPollMs=250,watcherFactory=watchVerification,
+  retryDelayMs=3000,retryMaxDelayMs=30000}={}){
   if(new URL(waitingUrl).origin!==origin)throw Error('WEB_ORIGIN_CHANGED_USE_FINAL_LINK');
   let closed=false,paused=0,checking=null,watcher=null,episodeController=null,modelPromise=null,model=null,modelError=null;
-  let cached={app:false,challenge:false,document:null},episode=null,lastManualLog=false,predictionTail=Promise.resolve();
+  let cached={app:false,challenge:false,document:null},episode=null,lastManualLog=false,predictionTail=Promise.resolve(),rateLimitUntil=0;
   const episodes=[];
   const safeCode=e=>typeof e?.code==='string'&&/^[A-Z0-9_]{1,60}$/.test(e.code)?e.code:'MODEL_RUNTIME_OR_DOWNLOAD_FAILED';
   async function prepare(){
@@ -27,6 +28,8 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
     if(!episode||!watcher)return;
     const snapshot=watcher.snapshot();episode.observed=snapshot.observed;episode.attempts=snapshot.attempts;
     episode.automaticRequests=snapshot.automaticRequests;episode.pageRequests=snapshot.pageRequests;episode.phase=snapshot.phase;
+    episode.retries=snapshot.retries??0;episode.challengeReloads=snapshot.challengeReloads??0;
+    episode.nextRetryAt=snapshot.nextRetryAt??null;episode.retryReason=snapshot.retryReason??null;
     const item=snapshot.events.find(e=>e.kind==='classification');
     if(item){episode.target=item.target;episode.recognitionMs=item.ms;episode.refinedCells=item.refinement?.indices?.length??0;episode.reason=item.selection.reason??null;}
     episode.modelError=modelError;
@@ -69,7 +72,9 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
       predictionTail=task.catch(()=>{});return task;
     }};
     watcher=watcherFactory({page,origin,classifier:guarded,reportDirectory,resumeUrl:waitingUrl,
-      maxSubmissions:1,pollMs:watcherPollMs,log});
+      retryChallenges:true,retryDelayMs,retryMaxDelayMs,
+      initialRetryAt:rateLimitUntil,
+      canAct:()=>!closed&&!paused&&!episodeSignal.aborted&&!signal?.aborted&&Date.now()>=rateLimitUntil&&canAct(),pollMs:watcherPollMs,log});
   }
   function tick(){
     if(closed||checking)return checking;
@@ -80,7 +85,13 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
     try{const url=new URL(page.url());if(verificationUrl(url.href,origin)||url.origin+url.pathname+url.search!==cached.document)cached.app=false;}catch{cached.app=false;}
     void tick();
   };
+  const onResponse=response=>{
+    try{if(response.status()===429&&verificationUrl(response.url(),origin)){
+      rateLimitUntil=Math.max(rateLimitUntil,Date.now()+Math.max(retryDelayMs,retryDelayFromHeader(response.headers()['retry-after'])));
+    }}catch{}
+  };
   page.on('framenavigated',onFrame);
+  page.on('response',onResponse);
   const timer=setInterval(tick,pollMs);timer.unref?.();
   return {prepare,safe,busy:()=>!!paused||!!watcher||verificationUrl(page.url(),origin)||cached.challenge,
     async pauseNavigation(){
@@ -92,16 +103,17 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
     snapshot(from=0){updateEpisode();return {version:1,ready:safe(),model:{state:model?'ready':modelError?'unavailable':modelPromise?'loading':'not-loaded',
       error:modelError,base:model?.source?.model??null,refiner:model?.refinementSource?.model??null},
       episodes:episodes.filter(e=>e.startedAt>=from||!e.finishedAt||e.finishedAt>=from).map(e=>({...e}))};},
-    async ensure({deadlineAt=Date.now()+120000,cancelled=()=>false}={}){
+    async ensure({deadlineAt=Date.now()+120000,cancelled=()=>false,waitForVerification=false}={}){
       while(!closed&&!signal?.aborted&&!cancelled()&&!page.isClosed()){
-        await within(tick(),Math.max(1,Math.min(pollMs,deadlineAt-Date.now())),null);if(safe())return true;
-        if(Date.now()>=deadlineAt)throw Error('CAPTCHA_OR_APP_NOT_READY');
-        await delay(Math.max(1,Math.min(pollMs,deadlineAt-Date.now())));
+        await within(tick(),pollMs,null);if(safe())return true;
+        const retrying=waitForVerification&&watcher&&watcher.snapshot().phase!=='manual-required';
+        if(Date.now()>=deadlineAt&&!retrying)throw Error('CAPTCHA_OR_APP_NOT_READY');
+        await delay(retrying?pollMs:Math.max(1,Math.min(pollMs,deadlineAt-Date.now())));
       }
       throw Error('STOPPED');
     },
     async stop(){
-      if(closed)return;closed=true;clearInterval(timer);page.off('framenavigated',onFrame);
+      if(closed)return;closed=true;clearInterval(timer);page.off('framenavigated',onFrame);page.off('response',onResponse);
       episodeController?.abort();await within(checking?.catch(()=>{}),1000,null);updateEpisode();
       const halted=watcher?.stop().catch(()=>{});watcher=null;
       if(episode&&!episode.finishedAt){episode.finishedAt=Date.now();episode.phase='stopped';}

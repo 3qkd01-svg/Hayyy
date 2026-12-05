@@ -1,0 +1,44 @@
+{
+  "release": "1.2.1-ketnoi-captcha",
+  "baseline": "mo5trong1-ketnoi1.1.2",
+  "tests": {
+    "localPassed": 17,
+    "localFailed": 0,
+    "realTargetTested": false,
+    "nativeWindowsTested": false
+  },
+  "schedule": {
+    "timezone": "Asia/Ho_Chi_Minh",
+    "hours": [
+      11,
+      13,
+      15,
+      17,
+      19,
+      21
+    ],
+    "reloadLeadMs": 300000,
+    "chatLeadMs": 10000,
+    "waitingHash": "#/lottery/48"
+  },
+  "captcha": {
+    "continuous": true,
+    "retryUntilApplicationReady": true,
+    "maximumChallengeReloads": null,
+    "automaticConfirmationsPerChallenge": 1,
+    "retryDelayMs": 3000,
+    "maximumBackoffMs": 30000,
+    "respectsRetryAfter": true,
+    "preservesManualSelection": true,
+    "modelsDownloadedSeparately": true
+  },
+  "integrity": {
+    "sha256": "c1780880febaf7e661ff910751046a7a69bbd36a8a4080f7f3d6742cb782e990",
+    "files": 37,
+    "unchangedBaselineFiles": 19,
+    "unchangedClaimSections": 3
+  },
+  "installer": {
+    "publishedDownloadVerified": false
+  }
+}

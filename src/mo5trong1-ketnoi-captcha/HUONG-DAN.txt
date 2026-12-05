@@ -1,4 +1,4 @@
-MO5TRONG1 KETNOI CAPTCHA 1.2.0
+MO5TRONG1 KETNOI CAPTCHA 1.2.1
 
 Ban rieng duoc tach tu ketnoi 1.1.2; giu ban cu de doi chieu.
 
@@ -11,6 +11,8 @@ CAI VA CHAY
   Kiem tra kich thuoc/SHA256 truoc khi dung; cac lan sau dung lai cache.
   Cache Windows: %LOCALAPPDATA%\MO5VERIFY\models.
 - Buoc chuan bi mo hinh dien ra truoc khi dem 120 giay dang nhap.
+- Neu dang tu xu ly CAPTCHA khi khoi dong, tiep tuc doi cho den khi
+  vao duoc ung dung. Sau do moi bat dau dem 120 giay dang nhap.
 - Tu dang nhap/OTP khi can. Nhan Enter trong cua so lenh de dung.
 
 LICH - GIO HA NOI
@@ -27,8 +29,16 @@ LICH - GIO HA NOI
 TU DONG XAC MINH
 - Theo doi lien tuc: /__verify/check tren dung mien se kich hoat giai.
 - Doc du 6 anh, chon tat ca o khop; kiem tra bo sung cac o chua ro.
-- Toi da mot lan bam Xac nhan tu dong trong moi dot xac minh. Neu may
-  chu yeu cau lai hoac mo hinh van nghi ngo, can ban xu ly thu cong.
+- Anh chua chac, nhom dong vat chua ho tro hoac may chu tu choi:
+  tai bo anh moi bang GET va nhan dang lai. Khong gioi han so lan doi.
+- Cho 3 giay giua cac lan doi, tang dan toi 30 giay neu van chua thong;
+  ton trong Retry-After khi may chu bao 429. Khong tu tat kiem tra nay.
+- Moi bo anh chi bam Xac nhan mot lan; khong gui lai cung thu thach.
+  Bo anh khong doi sau khi tai lai thi tiep tuc cho va doi anh.
+- Chi coi thanh cong khi trang ung dung that da tai len; bam Xac nhan
+  hay nhan HTTP 200 rieng le khong du de bao da vuot CAPTCHA.
+- Nhan Enter de dung bat ky luc nao. Neu ban tu chon anh, tu dong
+  tam dung de khong ghi de lua chon. Loi mo hinh can xu ly thu cong.
 - Sau khi ung dung tai len thanh cong, dot CAPTCHA ke tiep lai co the
   tu xu ly. Khong phai chi giai mot lan roi tat ca ngay.
 - Ho tro dang 6 anh va 13 nhom dong vat da kiem tra; khong cam ket
@@ -36,6 +46,7 @@ TU DONG XAC MINH
 - Reload theo lich se huy nhan dang cu truoc khi tai trang moi.
 - Khi lenh nhan dang cho phan hoi, hoan xu ly xac minh den luc luot
   nhan ket thuc de tranh dieu huong lam huy yeu cau dang chay.
+- Chi luu toi da 8 anh CAPTCHA moi dot; su kien bao cao co gioi han.
 - Neu mo hinh khong nap duoc, trang binh thuong van su dung duoc;
   CAPTCHA can giai thu cong. Loi ERR_DLOPEN_FAILED can kiem tra DLL/
   Visual C++ Runtime, khong ket luan ngay la loi mang.

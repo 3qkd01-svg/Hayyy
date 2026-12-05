@@ -1,6 +1,12 @@
 import {createHash} from 'node:crypto';
 import {targetFromText,targetSelection,multiViewSelection,MATCH_POLICY} from './selection.mjs';
 
+export function retryDelayFromHeader(value){
+  if(!value)return 0;
+  if(/^\d+$/.test(value))return Number(value)*1000;
+  const at=Date.parse(value);return Number.isFinite(at)?Math.max(0,at-Date.now()):0;
+}
+
 export async function captureChallenge(page,origin){
   try{const url=new URL(page.url());if(url.origin!==origin||!url.pathname.startsWith('/__verify/'))return null;}catch{return null;}
   const value=await page.evaluate(()=>{
@@ -17,22 +23,43 @@ export async function captureChallenge(page,origin){
 }
 
 export function watchVerification({page,origin,classifier,reportDirectory,log=console.log,pollMs=500,maxSubmissions=1,
-  resumeUrl=null,resumeDelayMs=3000,
+  resumeUrl=null,resumeDelayMs=3000,retryChallenges=false,retryDelayMs=3000,retryMaxDelayMs=30000,
+  submissionTimeoutMs=15000,challengeTimeoutMs=15000,canAct=()=>true,initialRetryAt=0,
   screenshot=async file=>page.locator('.imgs-container').screenshot({path:file,timeout:1000,animations:'disabled'})}={}){
-  let stopped=false,busy=null,seen=null,manual=false,pending=null,programRequestUntil=0,resumeAt=0;
+  let stopped=false,busy=null,seen=null,manual=false,pending=null,pendingAt=0,programRequestUntil=0,resumeAt=0,retry=null,missingSince=Date.now();
+  const submitted=new Set();
   let resumeTarget=null;try{const value=new URL(resumeUrl);if(value.origin===origin&&!value.pathname.startsWith('/__verify/'))resumeTarget=value;}catch{}
-  const report={version:2,observed:0,attempts:0,requests:0,automaticRequests:0,pageRequests:0,resumeAttempts:0,phase:'watching',cleared:false,clearedBy:null,events:[]};
+  const report={version:3,observed:0,attempts:0,requests:0,automaticRequests:0,pageRequests:0,resumeAttempts:0,
+    retryUntilCleared:retryChallenges,retries:0,challengeReloads:0,nextRetryAt:null,retryReason:null,snapshots:0,
+    phase:'watching',cleared:false,clearedBy:null,events:[]};
   const event=(kind,data={})=>{report.events.push({at:Date.now(),kind,...data});if(report.events.length>80)report.events.shift();};
+  function scheduleRetry(reason,minimumDelay=0){
+    if(stopped||manual||retry)return;
+    if(!retryChallenges){manual=true;report.phase='manual-required';event(reason);return;}
+    report.retries++;
+    const backoff=Math.min(retryMaxDelayMs,retryDelayMs*2**Math.min(20,report.retries-1));
+    const waitMs=Math.max(1,backoff,minimumDelay);
+    retry={at:Date.now()+waitMs,reason};pending=null;pendingAt=0;
+    report.nextRetryAt=retry.at;report.retryReason=reason;report.phase='retry-wait';
+    event('challenge-retry-scheduled',{reason,waitMs});
+    log('CAPTCHA chua thong ('+reason+'). Doi '+Math.ceil(waitMs/1000)+' giay, doi bo anh va thu tiep.');
+  }
   const onResponse=response=>{try{
     const url=new URL(response.url()),request=response.request();
     if(url.origin===origin&&request.isNavigationRequest()&&request.frame()===page.mainFrame())event('document-response',{path:url.pathname,status:response.status()});
-    if(url.origin!==origin||url.pathname!=='/__verify/submit'||request.method()!=='POST')return;
+    if(url.origin!==origin)return;
+    if(response.status()===429&&url.pathname.startsWith('/__verify/')){
+      event('rate-limit');scheduleRetry('rate-limit',retryDelayFromHeader(response.headers()['retry-after']));return;
+    }
+    if(response.status()>=500&&url.pathname.startsWith('/__verify/')&&request.isNavigationRequest()){
+      scheduleRetry('verification-server-error');return;
+    }
+    if(url.pathname!=='/__verify/submit'||request.method()!=='POST')return;
     const location=response.headers().location;
     const redirect=location?new URL(location,response.url()):null,redirectPath=redirect?.pathname??null;
     event('server-response',{status:response.status(),redirectPath,redirectSameOrigin:redirect?.origin===origin});
     if(redirect?.origin===origin&&redirectPath==='/'&&response.status()>=300&&response.status()<400)resumeAt=Date.now()+resumeDelayMs;
-    if(redirectPath?.startsWith('/__verify/')){manual=true;report.phase='manual-required';event('returned-to-verification');log('Trang yeu cau xac minh lai. So lan gui tu dong: '+report.automaticRequests+'. Da dung tu dong.');}
-    if(response.status()===429){manual=true;report.phase='manual-required';event('rate-limit');}
+    if(redirectPath?.startsWith('/__verify/'))scheduleRetry('returned-to-verification');
   }catch{}};
   const onRequest=request=>{try{const u=new URL(request.url());if(u.origin===origin&&u.pathname==='/__verify/submit'&&request.method()==='POST'){
     const programAttempt=!!programRequestUntil&&Date.now()<=programRequestUntil;programRequestUntil=0;
@@ -40,13 +67,36 @@ export function watchVerification({page,origin,classifier,reportDirectory,log=co
   page.on('response',onResponse);
   page.on('request',onRequest);
   async function tick(){
-    if(stopped||page.isClosed())return;
+    if(stopped||page.isClosed()||!canAct())return;
+    if(retry&&Date.now()>=retry.at){
+      const current=new URL(page.url());
+      if(current.origin===origin&&current.pathname.startsWith('/__verify/')){
+        const visible=await captureChallenge(page,origin);
+        if(visible?.selected.length&&!submitted.has(visible.fingerprint)){
+          manual=true;retry=null;report.nextRetryAt=null;report.phase='manual-required';event('user-selection-present');return;
+        }
+        if(!canAct()||stopped)return;
+        // A fresh GET never resubmits a previous verification form POST.
+        current.pathname='/__verify/check';report.challengeReloads++;
+        report.phase='challenge-reloading';event('challenge-reload',{reason:retry.reason});
+        retry=null;report.nextRetryAt=null;
+        await page.goto(current.href,{waitUntil:'domcontentloaded',timeout:10000}).catch(()=>{
+          if(!stopped)scheduleRetry('challenge-navigation-error');
+        });
+        missingSince=Date.now();
+        if(!retry&&!stopped)report.phase='watching';return;
+      }
+    }
     const challenge=await captureChallenge(page,origin);
+    if(stopped||!canAct())return;
     if(!challenge){
+      if(retryChallenges&&!manual&&new URL(page.url()).origin===origin&&new URL(page.url()).pathname.startsWith('/__verify/')&&Date.now()-missingSince>=challengeTimeoutMs){
+        scheduleRetry('challenge-not-ready');
+      }
       if(report.observed){
         const onApp=await page.evaluate(expected=>location.origin===expected&&!location.pathname.startsWith('/__verify/')&&!!document.querySelector('#app')?.__vue__,origin).catch(()=>false);
-        if(onApp&&!report.cleared){report.cleared=true;report.phase='application-reached';report.clearedBy=pending&&!manual?'program-submission':'user-or-site';event('application-reached');log('DA TOI TRANG UNG DUNG. Can dang nhap neu trang yeu cau.');}
-        if(!onApp&&resumeTarget&&resumeAt&&Date.now()>=resumeAt&&!report.resumeAttempts){
+        if(onApp&&!report.cleared){retry=null;report.nextRetryAt=null;report.cleared=true;report.phase='application-reached';report.clearedBy=pending&&!manual?'program-submission':'user-or-site';event('application-reached');log('DA TOI TRANG UNG DUNG. Can dang nhap neu trang yeu cau.');}
+        if(!onApp&&canAct()&&resumeTarget&&resumeAt&&Date.now()>=resumeAt&&!report.resumeAttempts){
           const current=new URL(page.url());
           if(current.origin===origin&&current.pathname==='/'&&current.href!==resumeTarget.href){
             report.resumeAttempts++;event('resume-application',{path:resumeTarget.pathname});log('Trang ve /. Thu mo lai link ung dung MOT lan.');
@@ -56,40 +106,53 @@ export function watchVerification({page,origin,classifier,reportDirectory,log=co
       }
       return;
     }
-    if(challenge.disabled||challenge.fingerprint===seen)return;
+    missingSince=Date.now();
+    if(retry)return;
+    if(pending){
+      if(challenge.fingerprint!==pending)scheduleRetry('returned-to-verification');
+      else if(retryChallenges&&Date.now()-pendingAt>=submissionTimeoutMs)scheduleRetry('verification-response-timeout');
+      return;
+    }
+    if(challenge.disabled)return;
+    if(challenge.fingerprint===seen||submitted.has(challenge.fingerprint)){
+      if(retryChallenges&&!manual)scheduleRetry('unchanged-challenge');return;
+    }
     seen=challenge.fingerprint;report.observed++;report.cleared=false;
-    if(pending){manual=true;report.phase='manual-required';event('returned-to-verification');log('May chu van yeu cau xac minh. Dung tu dong; ban co the chon anh thu cong.');return;}
-    if(manual||report.attempts>=maxSubmissions)return;
+    if(manual||!retryChallenges&&report.attempts>=maxSubmissions)return;
     if(challenge.selected.length){manual=true;report.phase='manual-required';event('user-selection-present');return;}
-    let target;try{target=targetFromText(challenge.text);}catch{manual=true;report.phase='manual-required';event('unsupported-target');return;}
+    let target;try{target=targetFromText(challenge.text);}catch{scheduleRetry('unsupported-target');return;}
     report.phase='classifying';event('challenge-observed',{target,challenge:seen.slice(0,16)});log('Dang nhan dang anh: '+target+'...');
     const started=performance.now();const classification=await classifier.classify(challenge.images,{target});
     if(stopped)return;
+    if(!canAct()){seen=null;report.phase='watching';return;}
     const passes=Array.isArray(classification)?null:classification.passes;
     const scores=passes?passes[0].scores:classification;
     const selection=passes?multiViewSelection(target,passes,{reviewVetoIndices:classification.reviewVetoIndices??[]}):targetSelection(target,scores);
     event('classification',{target,ms:Math.round(performance.now()-started),selection,predictions:scores,
       ...(passes?{method:classification.method,policy:MATCH_POLICY,passes,refinement:classification.refinement??null}:{})});
-    if(reportDirectory){
+    if(reportDirectory&&report.snapshots<8){
       const filename='captcha-'+Date.now()+'.png';
-      await screenshot(reportDirectory+'/'+filename).then(()=>event('captcha-snapshot-saved',{file:filename})).catch(()=>{});
+      report.snapshots++;await screenshot(reportDirectory+'/'+filename).then(()=>event('captcha-snapshot-saved',{file:filename})).catch(()=>{});
     }
     if(!selection.ready){
-      manual=true;report.phase='manual-required';log('Anh chua du chac chan. Dung tu dong; chon anh thu cong tren Chrome.');
+      scheduleRetry('uncertain-images');
       return;
     }
     const current=await captureChallenge(page,origin);
     if(!current||current.disabled||current.fingerprint!==challenge.fingerprint){event('challenge-changed');report.phase='watching';return;}
     if(current.selected.length){manual=true;report.phase='manual-required';event('user-selection-during-classification');return;}
-    for(const index of selection.indices){if(stopped)return;await page.locator('.imgs-container .img-wrapper').nth(index).click();}
+    for(const index of selection.indices){if(stopped||!canAct())return;await page.locator('.imgs-container .img-wrapper').nth(index).click();}
     const last=await captureChallenge(page,origin);
-    if(stopped||!last||last.disabled||last.fingerprint!==challenge.fingerprint){event('challenge-changed-before-submit');return;}
+    if(stopped||!canAct()||!last||last.disabled||last.fingerprint!==challenge.fingerprint){event('challenge-changed-before-submit');return;}
     const selected=await page.locator('.imgs-container .img-wrapper').evaluateAll(els=>els.flatMap((el,i)=>el.classList.contains('selected')?[i]:[]));
     if(JSON.stringify(selected)!==JSON.stringify(selection.indices)){event('selection-changed');manual=true;report.phase='manual-required';return;}
-    report.attempts++;report.phase='submit-clicked';pending=challenge.fingerprint;programRequestUntil=Date.now()+5000;event('submit-click-requested',{indices:selection.indices});
+    report.attempts++;report.phase='submit-clicked';pending=challenge.fingerprint;pendingAt=Date.now();
+    submitted.add(pending);if(submitted.size>256)submitted.delete(submitted.values().next().value);
+    programRequestUntil=Date.now()+5000;event('submit-click-requested',{indices:selection.indices});
     log('Chon o '+selection.indices.map(i=>i+1).join(', ')+'; bam Xac nhan MOT lan.');
     await page.locator('#submit-btn').click({timeout:5000});
   }
+  if(initialRetryAt>Date.now())scheduleRetry('rate-limit',initialRetryAt-Date.now());
   const timer=setInterval(()=>{
     if(stopped||busy)return;
     busy=tick().catch(()=>{if(!stopped){manual=true;report.phase='manual-required';event('verification-flow-error');log('Khong hoan tat duoc buoc tu dong; thu cong tren Chrome va gui bao cao.');}}).finally(()=>{busy=null;});
