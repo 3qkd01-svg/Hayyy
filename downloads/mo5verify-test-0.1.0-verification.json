@@ -8,7 +8,14 @@
     "nodeFailed": 0,
     "headlessBrowserFixtureCases": 6,
     "cliCases": 3,
-    "nativeWindowsExecuted": false
+    "nativeWindowsExecuted": false,
+    "powershellInstaller": {
+      "parserForms": 3,
+      "extractedFilesMatch": 13,
+      "launchDispatchMockPassed": true,
+      "corruptZipRejected": true,
+      "realPublishedDownloadVerified": false
+    }
   },
   "model": {
     "modelRevision": "6b7c523703ae26e39be4b03774966f8571c7f523",
