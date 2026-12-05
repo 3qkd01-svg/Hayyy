@@ -39,6 +39,7 @@
     "extractedFilesMatch": 37,
     "corruptZipRejected": true,
     "launchDispatchMockPassed": true,
-    "publishedDownloadVerified": false
+    "publishedDownloadVerified": true,
+    "publishedInstallerCommit": "a10132c140502e159e3bc52a2d62354066e2ac41"
   }
 }
