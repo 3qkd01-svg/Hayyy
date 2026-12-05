@@ -1,6 +1,12 @@
 @echo off
 setlocal DisableDelayedExpansion
 cd /d "%~dp0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup-runtime.ps1" -AppDirectory "%~dp0." -PrerequisitesOnly
+if errorlevel 1 (
+  echo Can sua Visual C++ Runtime. Mo PowerShell bang Run as administrator roi chay lai bo cai.
+  pause
+  exit /b 1
+)
 set "MO5_RUNTIME=%LOCALAPPDATA%\MO5Runtime\node-v22.21.1-win-x64"
 set "MO5_NODE=%MO5_RUNTIME%\node.exe"
 if not exist "%MO5_NODE%" goto setup

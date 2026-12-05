@@ -34,7 +34,7 @@ with ZipFile(root/'dist/mo5trong1-ketnoi-captcha-1.2.3.zip') as previous:
         if name.startswith('captcha/') or name in {'captcha-gate.mjs','app-routes.mjs','round-preparation.mjs','legacy/scheduled-reload.mjs'}:
             assert (source/name).read_bytes() == previous.read('mo5trong1-ketnoi-captcha/'+name), name
 version = json.loads((source/'package.json').read_text())['version']
-assert version == '1.2.4'
+assert version == '1.2.5'
 target = root/f'dist/mo5trong1-ketnoi-captcha-{version}.zip'
 target.parent.mkdir(exist_ok=True)
 with ZipFile(target,'w',ZIP_DEFLATED,compresslevel=9) as z:

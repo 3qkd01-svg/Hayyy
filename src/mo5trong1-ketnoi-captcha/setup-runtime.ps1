@@ -1,7 +1,46 @@
-param([string]$AppDirectory = $PSScriptRoot,[switch]$SkipLaunch)
+param([string]$AppDirectory = $PSScriptRoot,[switch]$SkipLaunch,[switch]$PrerequisitesOnly)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+function Get-Mo5VisualRuntimeState {
+    $system = Join-Path $env:WINDIR 'System32'
+    if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) { $system = Join-Path $env:WINDIR 'Sysnative' }
+    $missing = @(); $outdated = @()
+    foreach ($name in @('msvcp140.dll','msvcp140_1.dll','vcruntime140.dll','vcruntime140_1.dll','ucrtbase.dll')) {
+        $path = Join-Path $system $name
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { $missing += $name;continue }
+        if ($name -ne 'ucrtbase.dll') {
+            $info = (Get-Item -LiteralPath $path -Force).VersionInfo
+            if ($info.FileMajorPart -lt 14 -or ($info.FileMajorPart -eq 14 -and $info.FileMinorPart -lt 40)) { $outdated += $name }
+        }
+    }
+    [PSCustomObject]@{Ready=($missing.Count -eq 0 -and $outdated.Count -eq 0);Missing=$missing;Outdated=$outdated}
+}
+
+function Test-Mo5Administrator {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Ensure-Mo5VisualRuntime {
+    $state = Get-Mo5VisualRuntimeState
+    if ($state.Ready) { Write-Host 'Visual C++ x64: da co DLL can thiet.';return }
+    if (-not (Test-Mo5Administrator)) { throw 'VISUAL_CPP_REQUIRED_RUN_POWERSHELL_AS_ADMIN' }
+    $file = Join-Path ([IO.Path]::GetTempPath()) ('mo5-vc-' + [Guid]::NewGuid().ToString('N').Substring(0,8) + '.exe')
+    try {
+        Write-Host ('Cai Visual C++ x64. DLL thieu/cu: ' + (($state.Missing + $state.Outdated) -join ', '))
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $file -TimeoutSec 180
+        $signature = Get-AuthenticodeSignature -LiteralPath $file
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(?:^|,\s*)O=Microsoft Corporation(?:,|$)') { throw 'MICROSOFT_RUNTIME_SIGNATURE_NOT_VALID' }
+        $installed = Start-Process -FilePath $file -ArgumentList '/install /passive /norestart' -Wait -PassThru
+        if ($installed.ExitCode -eq 3010) { throw 'VISUAL_CPP_RESTART_REQUIRED_REBOOT_VPS_THEN_OPEN_start.cmd' }
+        if ($installed.ExitCode -notin @(0,1638)) { throw ('VISUAL_CPP_INSTALL_FAILED_' + $installed.ExitCode) }
+        if (-not (Get-Mo5VisualRuntimeState).Ready) { throw 'VISUAL_CPP_DLL_CHECK_FAILED_AFTER_INSTALL' }
+        Write-Host 'Visual C++ x64: da cai va kiem tra DLL.'
+    } finally { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue } }
+}
 
 function Test-Mo5RuntimeFiles {
     param([string]$Directory)
@@ -74,8 +113,10 @@ function Install-Mo5SharedNode {
 }
 
 function Invoke-Mo5RuntimeSetup {
-    param([string]$Directory,[switch]$NoLaunch)
+    param([string]$Directory,[switch]$NoLaunch,[switch]$CheckPrerequisitesOnly)
     if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT -or -not [Environment]::Is64BitOperatingSystem) { throw 'WINDOWS_X64_REQUIRED' }
+    Ensure-Mo5VisualRuntime
+    if ($CheckPrerequisitesOnly) { return }
     $directory = (Resolve-Path -LiteralPath $Directory).Path
     $health = Join-Path $directory 'npm-health.cjs'
     if (-not (Test-Path -LiteralPath $health)) { throw 'MISSING_NPM_HEALTH_SCRIPT' }
@@ -90,8 +131,19 @@ function Invoke-Mo5RuntimeSetup {
         & $node $npm ci --ignore-scripts --no-audit --no-fund --cache (Join-Path $local 'MO5Runtime/npm-cache')
         if ($LASTEXITCODE -ne 0) { throw ('APPLICATION_NPM_CI_FAILED_' + $LASTEXITCODE) }
         $probe = @'
-import {writeFile} from 'node:fs/promises';
+import {writeFile,stat} from 'node:fs/promises';
+import {join,dirname} from 'node:path';
+import {createRequire} from 'node:module';
 const report={version:1,kind:'mo5-runtime-check',node:process.version,platform:process.platform,arch:process.arch,at:new Date().toISOString(),modules:[],passed:false};
+if(process.platform==='win32'){
+  const require=createRequire(join(process.cwd(),'package.json'));
+  const native=join(dirname(require.resolve('onnxruntime-node')),'..','bin','napi-v3','win32','x64');
+  const system=join(process.env.WINDIR??'C:\\Windows','System32');
+  report.dllFiles=[];
+  for(const [folder,names] of [[native,['onnxruntime_binding.node','onnxruntime.dll','DirectML.dll']],[system,['msvcp140.dll','msvcp140_1.dll','vcruntime140.dll','vcruntime140_1.dll','ucrtbase.dll','d3d12.dll']]])for(const name of names){
+    const value=await stat(join(folder,name)).catch(()=>null);report.dllFiles.push({name,present:!!value,bytes:value?.size??null,source:folder===native?'package':'system'});
+  }
+}
 for(const name of ['onnxruntime-node','sharp','@huggingface/transformers']){try{await import(name);report.modules.push({name,ok:true});}catch(e){report.modules.push({name,ok:false,errorCode:e.code??'IMPORT_FAILED',message:String(e.message).slice(0,2000)});break;}}
 report.passed=report.modules.length===3&&report.modules.every(m=>m.ok);
 await writeFile('reports/runtime-check.json',JSON.stringify(report,null,2));
@@ -104,4 +156,4 @@ console.log(JSON.stringify(report));if(!report.passed)process.exitCode=1;
     if (-not $NoLaunch) { Start-Process -FilePath (Join-Path $directory 'start.cmd') -WorkingDirectory $directory }
 }
 
-if ($MyInvocation.InvocationName -ne '.') { Invoke-Mo5RuntimeSetup -Directory $AppDirectory -NoLaunch:$SkipLaunch }
+if ($MyInvocation.InvocationName -ne '.') { Invoke-Mo5RuntimeSetup -Directory $AppDirectory -NoLaunch:$SkipLaunch -CheckPrerequisitesOnly:$PrerequisitesOnly }

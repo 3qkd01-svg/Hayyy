@@ -1,0 +1,81 @@
+{
+  "release": "1.2.5-ketnoi-captcha",
+  "baseline": "mo5trong1-ketnoi1.1.2",
+  "tests": {
+    "localPassed": 29,
+    "localFailed": 0,
+    "realTargetTested": false,
+    "nativeWindowsTested": false
+  },
+  "schedule": {
+    "timezone": "Asia/Ho_Chi_Minh",
+    "hours": [
+      11,
+      13,
+      15,
+      17,
+      19,
+      21
+    ],
+    "reloadLeadMs": 300000,
+    "chatLeadMs": 10000,
+    "waitingHash": "#/lottery/48"
+  },
+  "captcha": {
+    "continuous": true,
+    "retryUntilApplicationReady": true,
+    "maximumChallengeReloads": null,
+    "automaticConfirmationsPerChallenge": 1,
+    "retryDelayMs": 5000,
+    "maximumBackoffMs": 5000,
+    "respectsRetryAfter": true,
+    "requiresConfiguredApplicationPath": true,
+    "postVerificationFlow": [
+      "mobile-chat",
+      "home",
+      "confirmed-login",
+      "lottery48"
+    ],
+    "modelsDownloadedSeparately": true,
+    "refreshMode": "f5-for-get-document-fresh-get-for-post",
+    "waitForDocumentLoad": true,
+    "requireSixDecodedImages": true,
+    "waitBeforeResumeOldLink": true,
+    "documentLoadTimeoutMs": 30000
+  },
+  "integrity": {
+    "sha256": "745694c95608e7db19cfb453af1acc915d41ff7d16e16477537524b28790cd56",
+    "files": 40,
+    "unchangedBaselineFiles": 19,
+    "unchangedClaimSections": 3,
+    "captchaCodeUnchangedFrom123": true
+  },
+  "installer": {
+    "parserForms": 3,
+    "extractedFilesMatch": 40,
+    "corruptZipRejected": true,
+    "loginRestored": true,
+    "uncheckedPrivateRuntimeNotCopied": true,
+    "oldLockNotCopied": true,
+    "runtimeSetupFailureBlocksLaunch": true,
+    "publishedDownloadVerified": false
+  },
+  "runtime": {
+    "nodeVersion": "22.21.1",
+    "npmVersion": "10.9.4",
+    "sharedDirectory": "%LOCALAPPDATA%/MO5Runtime/node-v22.21.1-win-x64",
+    "officialNodeZipSHA256": "3c624e9fbe07e3217552ec52a0f84e2bdc2e6ffa7348f3fdfb9fbf8f42e23fcf",
+    "officialFileCount": 2313,
+    "actualNpmJavaScriptFromWindowsZipTested": true,
+    "partialCacheRejected": true,
+    "missingDependencyRepaired": true,
+    "nativeWindowsExecutableTested": false,
+    "visualCppX64Checked": true,
+    "minimumVisualCppVersion": "14.40",
+    "signedMicrosoftInstallerOnly": true,
+    "requiresElevationOnlyIfMissingOrOutdated": true,
+    "restartRequiredBlocksLaunch": true,
+    "dllPresenceDiagnosticAdded": true,
+    "visualCppProvisioningMockTestsPassed": true
+  }
+}
