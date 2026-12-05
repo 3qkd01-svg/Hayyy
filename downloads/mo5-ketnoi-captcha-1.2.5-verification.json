@@ -58,7 +58,8 @@
     "uncheckedPrivateRuntimeNotCopied": true,
     "oldLockNotCopied": true,
     "runtimeSetupFailureBlocksLaunch": true,
-    "publishedDownloadVerified": false
+    "publishedDownloadVerified": true,
+    "publishedInstallerCommit": "1f634514cb050f6efe224c3e07537e9f1bfe1c9a"
   },
   "runtime": {
     "nodeVersion": "22.21.1",
