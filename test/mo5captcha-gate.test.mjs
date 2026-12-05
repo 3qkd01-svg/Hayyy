@@ -13,36 +13,55 @@ const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCA
 const predictions=top=>animals.map(([label])=>({label,score:label===top?0.96:0.04/12}));
 const clear=()=>({method:'fixture',passes:Array.from({length:3},()=>({scores:Array.from({length:6},(_,i)=>predictions([1,3,5].includes(i)?'pig':'cat'))}))});
 async function until(check,ms=5000){const end=Date.now()+ms;while(!await check()){if(Date.now()>end)throw Error('Condition deadline');await delay(20);}}
-async function fixture({reject=false,uncertain=false,unavailable=false,withPolicy=false,slowFirst=false,sticky=false,rateLimit=false,retryDelayMs=20,rootLooksReady=false}={}){
-  const posts=[],checks=[],navs=[];let generation=0,factories=0,calls=0,disposed=false,allowed=true;
+async function fixture({reject=false,uncertain=false,unavailable=false,withPolicy=false,slowFirst=false,sticky=false,rateLimit=false,retryDelayMs=20,rootLooksReady=false,
+  challengeDocumentDelayMs=0,imageDelayMs=0,rootDelayMs=0,appDelayMs=0,observeLoading=false,clearOnRefresh=false}={}){
+  const posts=[],checks=[],navs=[],navEvents=[],reloads=[],loadingChecks=[],challengeLoads=[],mobileRequests=[];
+  let generation=0,factories=0,calls=0,disposed=false,allowed=true,rootLoadedAt=0,appLoadedAt=0;
   const server=http.createServer((req,res)=>{
     res.setHeader('Content-Type','text/html; charset=utf-8');
+    const slow={'/slow-challenge.png':challengeDocumentDelayMs,'/slow-root.png':rootDelayMs,'/slow-app.png':appDelayMs};
+    if(Object.hasOwn(slow,req.url)){
+      res.setHeader('Content-Type','image/png');setTimeout(()=>{
+        if(req.url==='/slow-challenge.png')challengeLoads.push(Date.now());
+        if(req.url==='/slow-root.png')rootLoadedAt=Date.now();
+        if(req.url==='/slow-app.png')appLoadedAt=Date.now();
+        res.end(Buffer.from(image.split(',')[1],'base64'));
+      },slow[req.url]);return;
+    }
     if(req.url.startsWith('/__verify/submit')){let body='';req.on('data',b=>body+=b);req.on('end',()=>{
       posts.push(new URLSearchParams(body).get('ct'));const denied=typeof reject==='number'?posts.length<=reject:reject;
       res.writeHead(302,{Location:denied?'/__verify/check':'/'});res.end();});return;}
     if(req.url.startsWith('/__verify/check')){
       checks.push(Date.now());if(!sticky||!generation)generation++;
+      if(clearOnRefresh&&generation>1){res.writeHead(302,{Location:'/'});res.end();return;}
       if(rateLimit&&checks.length===1){res.statusCode=429;res.setHeader('Retry-After','1');}
       res.end('<!doctype html><h3>Chọn tất cả con vật Heo trong ảnh</h3><div class="imgs-container" style="display:flex">'+
-        Array.from({length:6},(_,i)=>'<div class="img-wrapper" style="width:30px;height:30px"><img class="img" src="'+image+'" data-id="nonce-'+generation+'-'+i+'"></div>').join('')+
-        '</div><button id="submit-btn">Xác nhận</button><script>document.querySelectorAll(".img-wrapper").forEach(w=>w.onclick=()=>w.classList.toggle("selected"));document.querySelector("#submit-btn").onclick=function(){if(this.disabled)return;this.disabled=true;const f=document.createElement("form");f.method="POST";f.action="/__verify/submit";const i=document.createElement("input");i.name="ct";i.value=[...document.querySelectorAll(".selected img")].map(x=>x.dataset.id).join(",");f.append(i);document.body.append(f);f.submit();};</script>');return;
+        Array.from({length:6},(_,i)=>'<div class="img-wrapper" style="width:30px;height:30px"><img class="img" '+(imageDelayMs?'data-src':'src')+'="'+image+'" data-id="nonce-'+generation+'-'+i+'"></div>').join('')+
+        '</div><button id="submit-btn">Xác nhận</button>'+(challengeDocumentDelayMs?'<img src="/slow-challenge.png">':'')+
+        '<script>'+(imageDelayMs?'setTimeout(()=>document.querySelectorAll("img.img").forEach(i=>i.src=i.dataset.src),'+imageDelayMs+');':'')+
+        'document.querySelectorAll(".img-wrapper").forEach(w=>w.onclick=()=>w.classList.toggle("selected"));document.querySelector("#submit-btn").onclick=function(){if(this.disabled)return;this.disabled=true;const f=document.createElement("form");f.method="POST";f.action="/__verify/submit";const i=document.createElement("input");i.name="ct";i.value=[...document.querySelectorAll(".selected img")].map(x=>x.dataset.id).join(",");f.append(i);document.body.append(f);f.submit();};</script>');return;
     }
-    if(req.url==='/'){res.end(rootLooksReady?'<div id="app"></div><script>document.querySelector("#app").__vue__={};</script>':'<!doctype html><p>Continue to mobile.</p>');return;}
-    res.end('<!doctype html><div id="app"></div><script>document.querySelector("#app").__vue__={$store:{getters:{"user/loginStatus":true}}};localStorage.setItem("token","PRIVATE_TOKEN");</script>');
+    if(req.url==='/'){res.end((rootLooksReady?'<div id="app"></div><script>document.querySelector("#app").__vue__={};</script>':'<!doctype html><p>Continue to mobile.</p>')+(rootDelayMs?'<img src="/slow-root.png">':''));return;}
+    if(req.url.startsWith('/mobile/'))mobileRequests.push(Date.now());
+    res.end('<!doctype html><div id="app"></div><script>document.querySelector("#app").__vue__={$store:{getters:{"user/loginStatus":true}}};localStorage.setItem("token","PRIVATE_TOKEN");</script>'+(appDelayMs?'<img src="/slow-app.png">':''));
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const origin='http://127.0.0.1:'+server.address().port;
   const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
   const context=await browser.newContext(),page=await context.newPage(),directory=await mkdtemp(join(tmpdir(),'mo5captcha-'));
-  page.on('framenavigated',frame=>{if(frame===page.mainFrame())navs.push(page.url());});
+  page.on('framenavigated',frame=>{if(frame===page.mainFrame()){navs.push(page.url());navEvents.push({url:page.url(),at:Date.now()});}});
+  const reload=page.reload.bind(page);page.reload=options=>{reloads.push(options);return reload(options);};
   const session=withPolicy?await createSession(context,page,origin,{targetUrl:origin+'/mobile/#/lottery/48'}):null;
   const gate=createCaptchaGate({page,origin,waitingUrl:origin+'/mobile/#/lottery/48',reportDirectory:directory,pollMs:20,watcherPollMs:20,
     retryDelayMs,retryMaxDelayMs:Math.max(retryDelayMs,40),canAct:()=>allowed,log:()=>{},
     classifierFactory:async()=>{factories++;if(unavailable)throw Error('PRIVATE_CREDENTIAL');return {source:{model:'fixture'},
-      async classify(_images,{signal}={}){calls++;if(slowFirst&&calls===1)await new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('STOPPED')),{once:true}));
+      async classify(_images,{signal}={}){calls++;
+        if(observeLoading)loadingChecks.push({at:Date.now(),state:await page.evaluate(()=>({complete:document.readyState==='complete',images:[...document.querySelectorAll('img.img')].every(i=>i.complete&&i.naturalWidth>0)}))});
+        if(slowFirst&&calls===1)await new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('STOPPED')),{once:true}));
         const value=clear();if(typeof uncertain==='number'?calls<=uncertain:uncertain)for(const p of value.passes)p.scores[0]=animals.map(([label])=>({label,score:label==='cat'?0.5:label==='pig'?0.35:0.15/11}));return value;},async dispose(){disposed=true;}};}});
   if(session)session.captcha=gate;
-  return {page,gate,posts,checks,navs,origin,get factories(){return factories;},get calls(){return calls;},get disposed(){return disposed;},
+  return {page,gate,posts,checks,navs,navEvents,reloads,loadingChecks,challengeLoads,mobileRequests,origin,
+    get rootLoadedAt(){return rootLoadedAt;},get appLoadedAt(){return appLoadedAt;},get factories(){return factories;},get calls(){return calls;},get disposed(){return disposed;},
     setAllowed(value){allowed=value;},
     setReject(value){reject=value;},async close(){await gate.stop();session?.navigation.stop();await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}};
 }
@@ -57,6 +76,31 @@ test('a redirect to verify is solved without an explicit ensure call, then later
     assert.equal(f.gate.snapshot().episodes.length,2);assert.ok(f.gate.snapshot().episodes.every(e=>e.automaticRequests===1));
     assert.ok(!JSON.stringify(f.gate.snapshot()).includes('PRIVATE_'));assert.ok(!JSON.stringify(f.gate.snapshot()).includes('nonce-'));
   }finally{await f.close();}assert.equal(f.disposed,true);
+});
+test('uncertain images trigger F5 and recognition waits for the document and all six decoded pictures',{timeout:12000},async()=>{
+  const f=await fixture({uncertain:1,challengeDocumentDelayMs:200,imageDelayMs:350,observeLoading:true});try{
+    await f.page.goto(f.origin+'/__verify/check');await until(()=>f.gate.safe(),9000);
+    assert.equal(f.calls,2);assert.equal(f.posts.length,1);assert.equal(f.reloads.length,1);
+    assert.equal(f.reloads[0].waitUntil,'load');assert.equal(f.gate.snapshot().episodes[0].f5Reloads,1);
+    assert.equal(f.challengeLoads.length,2);
+    assert.ok(f.loadingChecks.every((v,i)=>v.state.complete&&v.state.images&&v.at>=f.challengeLoads[i]));
+  }finally{await f.close();}
+});
+test('return to the old mobile link and home both wait for their documents to finish loading',{timeout:12000},async()=>{
+  const f=await fixture({rootLooksReady:true,rootDelayMs:900,appDelayMs:500});try{
+    await f.page.goto(f.origin+'/__verify/check');await until(()=>f.gate.safe(),9000);
+    assert.ok(f.rootLoadedAt>0);assert.ok(f.appLoadedAt>0);
+    assert.ok(f.mobileRequests[0]>=f.rootLoadedAt);
+    const home=f.navEvents.find(e=>new URL(e.url).pathname==='/mobile/'&&new URL(e.url).hash==='#/');
+    assert.ok(home.at>=f.appLoadedAt);assert.equal(f.posts.length,1);
+  }finally{await f.close();}
+});
+test('F5 returning out of verification without a new submit still waits for load then restores mobile',{timeout:12000},async()=>{
+  const f=await fixture({uncertain:true,clearOnRefresh:true,rootDelayMs:900});try{
+    await f.page.goto(f.origin+'/__verify/check');await until(()=>f.gate.safe(),9000);
+    assert.equal(f.calls,1);assert.equal(f.posts.length,0);assert.equal(f.reloads.length,1);
+    assert.ok(f.mobileRequests[0]>=f.rootLoadedAt);assert.equal(new URL(f.page.url()).pathname,'/mobile/');
+  }finally{await f.close();}
 });
 test('verification returning to a Vue page without mobile still restores chat then home',{timeout:10000},async()=>{
   const f=await fixture({rootLooksReady:true});try{

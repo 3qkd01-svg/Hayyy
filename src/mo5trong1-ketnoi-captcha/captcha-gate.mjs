@@ -31,6 +31,7 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
     const snapshot=watcher.snapshot();episode.observed=snapshot.observed;episode.attempts=snapshot.attempts;
     episode.automaticRequests=snapshot.automaticRequests;episode.pageRequests=snapshot.pageRequests;episode.phase=snapshot.phase;
     episode.retries=snapshot.retries??0;episode.challengeReloads=snapshot.challengeReloads??0;
+    episode.f5Reloads=snapshot.f5Reloads??0;episode.loadTimeouts=snapshot.loadTimeouts??0;
     episode.nextRetryAt=snapshot.nextRetryAt??null;episode.retryReason=snapshot.retryReason??null;
     const item=snapshot.events.find(e=>e.kind==='classification');
     if(item){episode.target=item.target;episode.recognitionMs=item.ms;episode.refinedCells=item.refinement?.indices?.length??0;episode.reason=item.selection.reason??null;}
@@ -49,7 +50,10 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
     let url;try{url=new URL(page.url());}catch{return;}
     const state=await page.evaluate(expected=>{
       const button=document.querySelector('#submit-btn');
-      return {app:location.origin===expected&&!!document.querySelector('#app')?.__vue__,
+      const app=document.querySelector('#app')?.__vue__;
+      const path=location.hash.slice(1).split('?')[0]||'/';
+      const routeSettled=!app?.$route?.path||app.$route.path===path;
+      return {app:document.readyState==='complete'&&routeSettled&&location.origin===expected&&!!app,
         documentId:performance.timeOrigin,
         challenge:!!button&&!!button.getClientRects().length&&document.querySelectorAll('.imgs-container .img-wrapper').length===6};
     },origin).catch(()=>({app:false,challenge:false}));
@@ -63,6 +67,7 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
         const currentEpisode=episode;
         const routeTo=async target=>page.evaluate(({target,documentId})=>{
           if(performance.timeOrigin!==documentId)return false;
+          if(document.readyState!=='complete')return false;
           const destination=new URL(target);
           if(location.origin!==destination.origin)return false;
           location.hash=destination.hash;return true;

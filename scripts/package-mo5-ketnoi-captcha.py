@@ -30,7 +30,7 @@ names = sorted(names)
 assert len(names) == len(set(names)) == 38
 assert len(frozen) == 19
 version = json.loads((source/'package.json').read_text())['version']
-assert version == '1.2.2'
+assert version == '1.2.3'
 target = root/f'dist/mo5trong1-ketnoi-captcha-{version}.zip'
 target.parent.mkdir(exist_ok=True)
 with ZipFile(target,'w',ZIP_DEFLATED,compresslevel=9) as z:

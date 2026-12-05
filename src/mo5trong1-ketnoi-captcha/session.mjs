@@ -88,7 +88,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
   const socketsBefore={...session.socketStats},loop=createLoopMeasurement(startAt-leadMs-5000);
   let selected=false,finished=false,dispatching=false,admitted=0,recovery,peak,timer,setup,burstTask;
   let resolve;const completion=new Promise(r=>{resolve=r;});
-  const report={version:1,build:'mo5trong1',release:'1.2.2-ketnoi-captcha',startedAt:new Date().toISOString(),
+  const report={version:1,build:'mo5trong1',release:'1.2.3-ketnoi-captcha',startedAt:new Date().toISOString(),
     window:{startAt,endAt,enterChatAt:startAt-leadMs},observation:null,
     idValidation:{source:'live-chat-websocket',sourceVerified:false,observedId:null,checkedBeforeSend:true,matchingRequests:0,blockedMismatches:0,allSentIdsMatch:null},
     api:{ids:[],perId:5,maximum:5,state:'waiting-event',forwardedCount:0,forwardingStartedAt:null,eventToFirstForwardMs:null},requests:[],navigation:[],

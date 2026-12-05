@@ -10,7 +10,9 @@ test('uncertain challenges keep a five-second wait after every retry without gro
   const origin='https://example.test',page=new EventEmitter();let generation=0,reloads=0;
   page.isClosed=()=>false;page.url=()=>origin+'/__verify/check';
   page.evaluate=async()=>({text:'Chọn tất cả con vật Heo trong ảnh',disabled:false,images:Array(6).fill('data:image/png;base64,AA=='),ids:Array.from({length:6},(_,i)=>generation+'-'+i),selected:[]});
-  page.goto=async()=>{generation++;reloads++;};
+  page.waitForLoadState=async()=>{};
+  page.reload=async options=>{assert.equal(options.waitUntil,'load');generation++;reloads++;};
+  page.goto=async()=>{throw Error('Expected F5 instead of navigation to another URL');};
   const uncertain=animals.map(([label])=>({label,score:label==='cat'?0.5:label==='pig'?0.35:0.15/11}));
   const watcher=watchVerification({page,origin,retryChallenges:true,pollMs:1,log:()=>{},classifier:{classify:async()=>Array(6).fill(uncertain)}});
   try{
@@ -30,4 +32,18 @@ test('application routes retain mobile, the configured host and query, and resto
   assert.equal(onApplicationPath('https://example.test/#/',routes.chat),false);
   assert.equal(onApplicationPath('https://other.test/mobile/',routes.chat),false);
   assert.equal(onApplicationPath('https://example.test/mobile/',routes.chat),true);
+});
+test('an in-flight main document prevents acting on a still-visible old challenge',async t=>{
+  t.mock.timers.enable({apis:['Date','setInterval'],now:10000});
+  const origin='https://example.test',page=new EventEmitter(),frame={};let calls=0;
+  page.isClosed=()=>false;page.url=()=>origin+'/__verify/check';page.mainFrame=()=>frame;
+  page.evaluate=async()=>({text:'Chọn tất cả con vật Heo trong ảnh',disabled:false,images:Array(6).fill('data:image/png;base64,AA=='),ids:[0,1,2,3,4,5],selected:[]});
+  const uncertain=animals.map(([label])=>({label,score:label==='cat'?0.5:label==='pig'?0.35:0.15/11}));
+  const watcher=watchVerification({page,origin,retryChallenges:true,pollMs:1,log:()=>{},classifier:{classify:async()=>{calls++;return Array(6).fill(uncertain);}}});
+  const request={url:page.url,isNavigationRequest:()=>true,frame:()=>frame,method:()=> 'GET'};
+  try{
+    page.emit('request',request);t.mock.timers.tick(2000);await flush();
+    assert.equal(calls,0);assert.equal(watcher.snapshot().phase,'waiting-page-load');
+    page.emit('requestfinished',request);t.mock.timers.tick(1);await flush();assert.equal(calls,1);
+  }finally{await watcher.stop();}
 });

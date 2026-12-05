@@ -1,4 +1,4 @@
-MO5TRONG1 KETNOI CAPTCHA 1.2.2
+MO5TRONG1 KETNOI CAPTCHA 1.2.3
 
 Ban rieng duoc tach tu ketnoi 1.1.2; giu ban cu de doi chieu.
 
@@ -32,7 +32,11 @@ TU DONG XAC MINH
 - Theo doi lien tuc: /__verify/check tren dung mien se kich hoat giai.
 - Doc du 6 anh, chon tat ca o khop; kiem tra bo sung cac o chua ro.
 - Anh chua chac, nhom dong vat chua ho tro hoac may chu tu choi:
-  tai bo anh moi bang GET va nhan dang lai. Khong gioi han so lan doi.
+  F5 trang CAPTCHA hien tai va nhan dang lai. Khong gioi han so lan doi.
+- Cho trang tai xong (load), du 6 anh da giai ma va co kich thuoc that
+  truoc khi nhan dang. Khong chon anh khi chi moi co HTML/khung anh.
+- Neu dang o trang ket qua POST, dung GET moi ve check de tranh F5
+  gui lai mau Xac nhan cu. Khong gui lap POST cua thu thach cu.
 - Cho co dinh 5 giay giua cac lan doi; khong tang dan len 30 giay.
   Neu may chu bao 429, van cho du Retry-After ma may chu yeu cau.
 - Moi bo anh chi bam Xac nhan mot lan; khong gui lai cung thu thach.
@@ -43,6 +47,10 @@ TU DONG XAC MINH
   tam dung de khong ghi de lua chon. Loi mo hinh can xu ly thu cong.
 - Sau khi xac minh: mo link chat cu day du /mobile/, ve trang chu #/,
   cho dang nhap toi da 120 giay, roi vao #/lottery/48 (xo so 75 giay).
+- Truoc khi tro ve link chat cu, cho trang sau xac minh tai xong.
+  Trang chat cung phai tai xong truoc khi chuyen ve trang chu.
+- Moc 30 giay la gioi han cho tai trang, khong phai thoi gian nghi.
+  Trang tai xong som thi xu ly ngay; tai loi duoc ghi vao bao cao.
 - Trang o / du co #app van chua du de coi la da vao dung ung dung.
   Chi bao san sang sau khi da quay lai dung duong dan /mobile/.
 - Dot CAPTCHA ke tiep van co the tu xu ly nhu tren.
