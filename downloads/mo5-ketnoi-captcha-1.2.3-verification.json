@@ -55,6 +55,7 @@
     "corruptZipRejected": true,
     "loginAndRepairedNodeRestored": true,
     "oldLockNotCopied": true,
-    "publishedDownloadVerified": false
+    "publishedDownloadVerified": true,
+    "publishedInstallerCommit": "ea09a4204e11e30f52202b590c0a7e6e206e0c20"
   }
 }
