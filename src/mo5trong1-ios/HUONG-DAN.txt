@@ -1,0 +1,51 @@
+MO5TRONG1 IOS 1.2.0 - HO SO IPHONE/Safari TREN CHROME WINDOWS
+
+Y NGHIA CUA CHE DO IOS:
+- Gia lap User-Agent Safari iPhone, navigator.platform/vendor, cam ung 5 diem,
+  kich thuoc khung hinh/man hinh va ti le diem anh theo mau iPhone.
+- Chrome Windows VAN LA CHROMIUM. Khong bien nhan thanh WebKit/Safari iOS
+  that, khong bao dam trang khong nhan ra gia lap. Khong doi Windows hay IP.
+- Khung hinh theo mau iPhone duoc cap, khong co dinh 400x900.
+
+MOT BO TAO NGAU NHIEN CHO TOAN BO VPS:
+1. Tren MOT may cap ho so, chay lenh PowerShell tai ban nay. Mac dinh tao
+   10 thu muc trong CHIA-CHO-VPS. Can Node.js 22+ tren may cap ho so.
+2. Bo tao dung crypto.randomInt, boc khong hoan lai tu 70 bo thong so
+   iPhone/iOS hop le. Luu cac ho so da cap tai:
+   %LOCALAPPDATA%\MO5-IOS\issued-profiles
+   Cac dot cap tiep theo phai dung CUNG may/tai khoan Windows va kho nay.
+   Khong xoa kho hoac dung nhieu kho doc lap neu can giu tinh khong trung.
+3. Chep MOI thu muc VPS-01, VPS-02... sang MOT VPS rieng. Khong chep
+   cung mot thu muc cho hai may. Moi thu muc chua rieng private/ios-identity.json.
+4. Tren moi VPS: Windows Server 2019+, Node.js 22+, Chrome. Mo start.cmd.
+   Enter giu link mac dinh/da luu; Chrome tu mo. Tu dang nhap/xac minh trong 120s.
+   Khong can tu nhap ma VPS hay sua thong so dien thoai.
+5. Ho so duoc giu nguyen khi khoi dong lai; day la cung mot dien thoai gia lap.
+   Khac VPS trong cung dot cap/kho cap nhan bo thong so khac nhau. Khong can
+   bot Telegram hay may chu cap ho so online khi cac VPS dang chay.
+6. Toi da 70 bo khac nhau trong pool hien tai. Het pool thi DUNG; khong tu
+   xoa lich su hay tai su dung. Khong khang dinh vo han ho so khong trung.
+   Khong bao dam moi thuoc tinh rieng le deu khac: phien ban iOS/man hinh
+   co the giong, nhung toan BO thong so cua tung ho so duoc kiem tra khac nhau.
+7. BATCH-REPORT.json cho biet so thu muc va so bo thong so khac nhau.
+   Chi cac thu muc VPS da cap ho so moi chay duoc; thu muc mo5trong1-ios
+   tai ban dau la MAU cho bo tao, khong phai thu muc de dang nhap.
+
+LUONG 5TRONG1:
+- ID that tu WebSocket chat, chi hong bao moi dau tien cua moi phien.
+- Mot dot toi da 5 API dong thoi cho cung ID, bang module xac thuc cua trang.
+  Khong du doan ID, khong them dot gui lai khi timeout, maxRetries=0.
+- Lich 11/13/15/17/19/21 gio Ha Noi; reload phut 57, vao chat truoc 15s;
+  giu chat 5 phut sau phien roi ve trang chu. CPU AboveNormal nhu ban nen.
+- Giu giam media/tin thuong, khoi phuc chat co gioi han va chan lac sang
+  mien khac/popup. Khong reload de ngat dot API da bat dau.
+- Luu link tai link-login, cookie/localStorage tai cookie-tai-khoan.
+  Ho so iPhone co the khien trang yeu cau dang nhap/xac minh lai.
+- Bao cao reports/mo5trong1-ios-*.json co deviceProfile, thoi gian, ID va
+  ma phan hoi; khong ghi cookie, token, chu ky hay body goc.
+- Nhan Enter de dung. Dong cac ban cu dang su dung cung tai khoan truoc
+  khi chay. Khong thay doi tai khoan hay mat khau Windows trong ban nay.
+
+GIOI HAN:
+- Da kiem thu tren Chromium va web HTTP/WebSocket mo phong. Chua kiem
+  thu mo hong bao that hay chay native Windows. 5 API khong bao dam nhan duoc.

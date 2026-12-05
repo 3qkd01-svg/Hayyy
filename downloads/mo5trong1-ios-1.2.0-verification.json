@@ -1,0 +1,20 @@
+{
+  "build": "mo5trong1-ios",
+  "version": "1.2.0",
+  "sha256": "02b6a53750b6f8df08e1295813b8846231b4b238212cf9fd71d306600f74297f",
+  "zipFiles": 32,
+  "unchangedBaselineFiles": 22,
+  "claimEngineUnchanged": true,
+  "tests": {
+    "coreAndNativeClaim": 23,
+    "mobileAndGenerator": 12,
+    "totalNodeTestsPassed": 35
+  },
+  "allocationPool": 70,
+  "allocationMethod": "crypto.randomInt sampling without replacement with persistent per-fingerprint exclusive claims",
+  "uniquenessScope": "One shared issuing registry and one distinct generated folder per VPS; separate registries cannot guarantee non-duplication. Reusing one folder on multiple VPS reuses its identity.",
+  "actualEngine": "Chromium on Windows",
+  "emulationOnly": true,
+  "realIOSOrNativeWindowsTested": false,
+  "realTargetClaimTested": false
+}

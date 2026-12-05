@@ -6,7 +6,7 @@ import {chromium} from 'playwright-core';
 let fallback;
 const legacyFixtureModule=async()=>fallback??=await import(process.env.PA1NETFIX_TEST_MODULE??'../src/pa1netfix/pa1retry500.mjs');
 const browserOptions={executablePath:process.env.PROBE_TEST_BROWSER??'/usr/bin/chromium',headless:true,args:['--no-sandbox']};
-export async function fixture({nativeLock=true,responseMs=40,abortIds=[],login=true,firstWarmUnavailable=false,reloadDocumentDelayMs=0,replyCodes=[1079,1079],replyDelays=null,keepSecondDisabled=false,refuseBusyClear=false,removeCardOnFirst=false,abortFirstAfterMs=0,nativeTimeoutMs=10000,replyMessages=[],replyStatuses=[],retryAfter=null,serverErrors=[],tokenGatesSocket=false,tokenFailures=0,tokenTimeoutMs=10000,nativeApi=false,nativeClaimIdOverride=null,clockOffset=0,sessionFactory=null,redirectTo=null,captureRequestMetadata=false,responseCookie=null,historyDelayMs=0}={}){
+export async function fixture({nativeLock=true,responseMs=40,abortIds=[],login=true,firstWarmUnavailable=false,reloadDocumentDelayMs=0,replyCodes=[1079,1079],replyDelays=null,keepSecondDisabled=false,refuseBusyClear=false,removeCardOnFirst=false,abortFirstAfterMs=0,nativeTimeoutMs=10000,replyMessages=[],replyStatuses=[],retryAfter=null,serverErrors=[],tokenGatesSocket=false,tokenFailures=0,tokenTimeoutMs=10000,nativeApi=false,nativeClaimIdOverride=null,clockOffset=0,sessionFactory=null,redirectTo=null,captureRequestMetadata=false,responseCookie=null,historyDelayMs=0,contextOptions={}}={}){
   const sockets=new Set(),clients=new Set(),claims=[],documentRequests=[],tokenRequests=[];let documents=0;
   const html=`<!doctype html><div id="app"><div id="cards"></div><div id="modal" style="display:none"><button class="getRedPackImgCon">Open</button></div></div><script>
   if(${clockOffset}){const realNow=Date.now.bind(Date);Date.now=()=>realNow()+${clockOffset};}
@@ -74,7 +74,7 @@ export async function fixture({nativeLock=true,responseMs=40,abortIds=[],login=t
   server.on('connection',s=>{sockets.add(s);s.on('close',()=>sockets.delete(s));});
   const send=(s,event)=>{const b=Buffer.from(JSON.stringify(event)),h=b.length<126?Buffer.from([0x81,b.length]):Buffer.from([0x81,126,b.length>>8,b.length&255]);if(!s.destroyed)s.write(Buffer.concat([h,b]));};
   server.on('upgrade',(req,s)=>{s.on('error',()=>{});clients.add(s);s.on('close',()=>clients.delete(s));const accept=createHash('sha1').update(req.headers['sec-websocket-key']+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+accept+'\r\n\r\n');send(s,{type:'ping'});});
-  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch(browserOptions),context=await browser.newContext(),page=await context.newPage();
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch(browserOptions),context=await browser.newContext(contextOptions),page=await context.newPage();
   const origin='http://127.0.0.1:'+server.address().port,session=await(sessionFactory??(await legacyFixtureModule()).createRetrySession)(context,page,origin);
   if(abortIds.length){
     let current;
