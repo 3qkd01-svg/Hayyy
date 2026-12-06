@@ -8,14 +8,15 @@ import {createPeakWindow} from './legacy/browser-peak.mjs';
 import {createChatRecovery} from './legacy/chat-recovery.mjs';
 import {within} from './legacy/startup-link120.mjs';
 import {installRequestHealth,readBusinessResult,parseRetryAfter} from './legacy/request-health.mjs';
-import {installChatLight} from './legacy/chat-light.mjs';
+import {installChatLight,sanitizeChatLightSnapshot} from './legacy/chat-light.mjs';
 import {installBrowserPolicy} from './browser-policy.mjs';
 import {createBootstrapTracker,createTransportWarmup,packetClock} from './connection-state.mjs';
 import {installConnectionPerformance,createLoopMeasurement} from './connection-diagnostics.mjs';
 import {createSiteNavigation} from './site-navigation.mjs';
 import {createIdleRouteCycle} from './idle-route-cycle.mjs';
+import {createResourceMeasurement} from './resource-diagnostics.mjs';
 
-export async function createSession(context,page,origin,{targetUrl,guardOptions={}}={}){
+export async function createSession(context,page,origin,{targetUrl,guardOptions={},chatLightOptions={}}={}){
   let envelope=null;
   const session={context,page,origin,liveSockets:new Set(),lastFrame:0,skippedMedia:0,active:null,
     healthEvents:[],claimBackoffUntil:0,chatLightEnabled:true,socketOrigins:new Set(),socketStats:{opens:0,closes:0,errors:0,frames:0}};
@@ -26,7 +27,7 @@ export async function createSession(context,page,origin,{targetUrl,guardOptions=
     if(safe.category==='rate-limit')session.claimBackoffUntil=Math.max(session.claimBackoffUntil,Date.now()+60000);
     session.active?.health?.(safe);
   });
-  await page.addInitScript(installRequestHealth);await page.addInitScript(installChatLight,{enabled:true});
+  await page.addInitScript(installRequestHealth);await page.addInitScript(installChatLight,{enabled:true,...chatLightOptions});
   await page.addInitScript(installConnectionPerformance);
   page.on('websocket',socket=>{
     session.socketStats.opens++;try{session.socketOrigins.add(new URL(socket.url()).origin);}catch{}
@@ -89,7 +90,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
   const socketsBefore={...session.socketStats},loop=createLoopMeasurement(startAt-leadMs-5000);
   let selected=false,finished=false,dispatching=false,admitted=0,recovery,peak,timer,setup,burstTask;
   let resolve;const completion=new Promise(r=>{resolve=r;});
-  const report={version:1,build:'mo5trong1',release:'1.3.1-ketnoi-captcha',startedAt:new Date().toISOString(),
+  const report={version:1,build:'mo5trong1',release:'1.4.0-ketnoi-captcha',startedAt:new Date().toISOString(),
     window:{startAt,endAt,enterChatAt:startAt-leadMs},observation:null,
     idValidation:{source:'live-chat-websocket',sourceVerified:false,observedId:null,checkedBeforeSend:true,matchingRequests:0,blockedMismatches:0,allSentIdsMatch:null},
     api:{ids:[],perId:5,maximum:5,state:'waiting-event',forwardedCount:0,forwardingStartedAt:null,eventToFirstForwardMs:null},requests:[],navigation:[],
@@ -97,6 +98,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     blockedClaims:0,outcome:'not-attempted',endReason:null,cpuBoost:session.cpuBoost?.reportFor(startAt)??{enabled:false}};
   const stop=reason=>{if(!finished){finished=true;report.endReason=reason;recovery?.stop();resolve();}};
   const stopped=()=>finished||cancelled()||page.isClosed()||session.navigation.failed();
+  const resources=createResourceMeasurement(session,{startAt,endAt,cancelled:()=>cancelled()||page.isClosed()});
   const mark=step=>{report.navigation.push({step,at:new Date().toISOString()});log(step);};
   const idle=createIdleRouteCycle(session,{...idleCycleOptions,untilAt:startAt-reloadLeadMs,mark,cancelled:stopped});
   report.idleRouteCycle=idle.report;
@@ -229,17 +231,19 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     report.recovery=recovery.snapshot();report.media={skipped:session.skippedMedia};report.finishedAt=new Date().toISOString();
     report.siteNavigation=session.navigation.snapshot();
     report.captcha=session.captcha?.snapshot(startAt-reloadLeadMs-1000)??null;
+    report.chatLight=sanitizeChatLightSnapshot(await within(page.evaluate(()=>window.__pa1ChatLight?.snapshot()).catch(()=>null),1000,null));
     report.connection={bootstrap:session.connectionTracker.snapshot(startAt-reloadLeadMs-1000),
       sockets:Object.fromEntries(Object.keys(session.socketStats).map(k=>[k,session.socketStats[k]-socketsBefore[k]])),
       nodeLoop:loop.finish(),browserTasks:await within(page.evaluate(({from,to})=>window.__mo5ConnectionPerformance?.snapshot(from,to),
         {from:startAt-leadMs-5000,to:Date.now()}).catch(()=>null),1000,null)};
     if(session.startup)report.connection.startup={...session.startup};
+    report.resources=await resources.finish();
     report.transport={...session.browserPolicy.stats};
     for(const name of ['forwarded','failed','blockedRedirects'])report.transport[name]-=transportBefore[name];
     if(!successes.length&&report.transport.blockedRedirects){report.outcome='redirect-blocked';report.endReason='api-redirect-blocked';}
     return JSON.parse(JSON.stringify(report));
   }finally{
-    clearInterval(timer);finished=true;idle.stop();recovery?.stop();reload.stop();warmup.stop();loop.finish();if(session.active===active)session.active=null;
+    clearInterval(timer);finished=true;resources.stop();idle.stop();recovery?.stop();reload.stop();warmup.stop();loop.finish();if(session.active===active)session.active=null;
     for(const [name,fn]of [['request',onRequest],['response',onResponse],['requestfinished',onFinished],['requestfailed',onFailed]])context.off(name,fn);
     if(peak)await peak.finish().catch(()=>{});void setup;
   }

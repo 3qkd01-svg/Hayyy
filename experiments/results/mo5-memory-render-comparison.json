@@ -1,0 +1,144 @@
+{
+  "mode": "local Vue 2.7.16 and Vuex 3.6.2 using archived public display module; not a live-peak test",
+  "retainedHeapMeasuredAfterExplicitGc": true,
+  "productionDoesNotForceGc": true,
+  "messages": 2400,
+  "rows": [
+    {
+      "mode": "previous-batching",
+      "burstMs": 506,
+      "maximumEnvelopeProcessingMs": 15.9,
+      "updates": 17,
+      "addedNodes": 1504,
+      "scrolls": 17,
+      "stats": {
+        "enabled": true,
+        "state": "active",
+        "profile": "vuex-chat-display-v2",
+        "receiptMode": "batched",
+        "maxRows": 0,
+        "receiptsSuppressed": 0,
+        "rowsTrimmed": 0,
+        "suppressedLive": 400,
+        "suppressedByType": {
+          "string": 400,
+          "img": 0,
+          "share_order": 0,
+          "chat_game_invite": 0,
+          "chat_dragon": 0,
+          "chat_mini_dragon": 0,
+          "mission_reward": 0,
+          "minigame_jackpot": 0
+        },
+        "historyRowsSeen": 100,
+        "historyRowsRemoved": 96,
+        "historyAnchorsKept": 2,
+        "historyBatches": 1,
+        "envelopesPassed": 2,
+        "unknownPassed": 0,
+        "receiptsQueued": 1998,
+        "receiptsApplied": 1998,
+        "receiptBatches": 17,
+        "maxQueuedReceipts": 128,
+        "paginationPrevented": 0,
+        "pendingReceipts": 0,
+        "currentRows": 404,
+        "capturedAt": "2026-12-06T14:42:26.796Z",
+        "scope": "current-document"
+      },
+      "notified": 2,
+      "resources": {
+        "version": 1,
+        "units": "MiB",
+        "browserMemoryScope": "JavaScript heap, not total Chrome RAM",
+        "intervalMs": 5000,
+        "maximumStored": 24,
+        "samples": [
+          {
+            "at": 1796568146846,
+            "phase": "after-round",
+            "nodeRssMiB": 130.55,
+            "nodeHeapUsedMiB": 45.63,
+            "hostFreeMiB": 32850.78,
+            "hostTotalMiB": 34087.87,
+            "browserHeapUsedMiB": 3.56,
+            "browserHeapTotalMiB": 4.31,
+            "domNodes": 3246,
+            "documents": 1
+          }
+        ],
+        "skippedBusy": 0,
+        "maximumNodeRssMiB": 130.55,
+        "minimumHostFreeMiB": 32850.78
+      }
+    },
+    {
+      "mode": "drop-receipts",
+      "burstMs": 436,
+      "maximumEnvelopeProcessingMs": 1.3,
+      "updates": 2,
+      "addedNodes": 2,
+      "scrolls": 2,
+      "stats": {
+        "enabled": true,
+        "state": "active",
+        "profile": "vuex-chat-display-v2",
+        "receiptMode": "hidden-before-store",
+        "maxRows": 80,
+        "receiptsSuppressed": 1998,
+        "rowsTrimmed": 0,
+        "suppressedLive": 2398,
+        "suppressedByType": {
+          "string": 400,
+          "img": 0,
+          "share_order": 0,
+          "chat_game_invite": 0,
+          "chat_dragon": 0,
+          "chat_mini_dragon": 0,
+          "mission_reward": 0,
+          "minigame_jackpot": 0
+        },
+        "historyRowsSeen": 100,
+        "historyRowsRemoved": 96,
+        "historyAnchorsKept": 2,
+        "historyBatches": 1,
+        "envelopesPassed": 2,
+        "unknownPassed": 0,
+        "receiptsQueued": 0,
+        "receiptsApplied": 0,
+        "receiptBatches": 0,
+        "maxQueuedReceipts": 0,
+        "paginationPrevented": 0,
+        "pendingReceipts": 0,
+        "currentRows": 6,
+        "capturedAt": "2026-12-06T14:42:29.060Z",
+        "scope": "current-document"
+      },
+      "notified": 2,
+      "resources": {
+        "version": 1,
+        "units": "MiB",
+        "browserMemoryScope": "JavaScript heap, not total Chrome RAM",
+        "intervalMs": 5000,
+        "maximumStored": 24,
+        "samples": [
+          {
+            "at": 1796568149074,
+            "phase": "after-round",
+            "nodeRssMiB": 131.55,
+            "nodeHeapUsedMiB": 53.51,
+            "hostFreeMiB": 32841.5,
+            "hostTotalMiB": 34087.87,
+            "browserHeapUsedMiB": 2.38,
+            "browserHeapTotalMiB": 3.06,
+            "domNodes": 124,
+            "documents": 1
+          }
+        ],
+        "skippedBusy": 0,
+        "maximumNodeRssMiB": 131.55,
+        "minimumHostFreeMiB": 32841.5
+      }
+    }
+  ]
+}

@@ -26,7 +26,7 @@ test('the new default is exact, and startup keeps Chrome, saved login, waiting r
       await session.navigation.home();assert.equal(new URL(session.page.url()).hash,'#/lottery/48');
       resolveStop('');await new Promise(r=>setTimeout(r,0));return {outcome:'not-attempted',finishedAt:new Date().toISOString()};
     }});
-  assert.equal(result.ok,true);assert.equal(modelPrepared,1);assert.equal(disposed,1);assert.equal(prompts.length,2);
+  assert.equal(result.ok,true);assert.equal(modelPrepared,0);assert.equal(disposed,0);assert.equal(prompts.length,2);
   assert.equal(JSON.parse(await readFile(join(base,'link-login','link.json'),'utf8')).url,DEFAULT_LINK);
   await assert.rejects(readFile(join(base,'private','mo5trong1.lock')),e=>e.code==='ENOENT');
 });

@@ -1,8 +1,10 @@
 // Selective local Vuex display optimization. No WebSocket, auth or HTTP hooks.
-export function installChatLight({enabled=true,receiptBatchMs=150}={}) {
+export function installChatLight({enabled=true,receiptBatchMs=150,dropReceipts=true,maxRows=80}={}) {
   if(window.__pa1ChatLight)return;
-  const ordinary=new Set(['string','img','share_order','chat_game_invite','chat_dragon','chat_mini_dragon']);
-  const stats={enabled:!!enabled,state:enabled?'waiting-store':'disabled',profile:'vuex-chat-display-v1',
+  const ordinary=new Set(['string','img','share_order','chat_game_invite','chat_dragon','chat_mini_dragon','mission_reward','minigame_jackpot']);
+  const rowLimit=Number.isInteger(maxRows)&&maxRows>0?Math.max(10,Math.min(200,maxRows)):0;
+  const stats={enabled:!!enabled,state:enabled?'waiting-store':'disabled',profile:'vuex-chat-display-v2',
+    receiptMode:dropReceipts?'hidden-before-store':'batched',maxRows:rowLimit,receiptsSuppressed:0,rowsTrimmed:0,
     suppressedLive:0,suppressedByType:Object.fromEntries([...ordinary].map(t=>[t,0])),
     historyRowsSeen:0,historyRowsRemoved:0,historyAnchorsKept:0,historyBatches:0,
     envelopesPassed:0,unknownPassed:0,receiptsQueued:0,receiptsApplied:0,receiptBatches:0,
@@ -11,6 +13,7 @@ export function installChatLight({enabled=true,receiptBatchMs=150}={}) {
   let receipts=[],discoverUntil=Date.now()+120000,nextRoomSearch=0,flushing=false;
   const inChat=()=>/^#\/chatRoom(?:$|\?)/.test(location.hash);
   const suppress=item=>{
+    if(dropReceipts&&item?.type==='chat_red_record')return true;
     if(!item||!ordinary.has(item.type))return false;
     const id=item.data?.red_id;
     return id==null||id===''||id===0||id==='0'||id===false;
@@ -60,8 +63,17 @@ export function installChatLight({enabled=true,receiptBatchMs=150}={}) {
       const list=store.state.chat.chatLog.slice();
       for(const item of pending){if(list.length>500)list.splice(0,400);list.push(item);}
       store._withCommit(()=>{store.state.chat.chatLog=list;store.state.chat.scrollDown+=pending.length*2;});
+      trimDisplay();
       stats.receiptsApplied+=pending.length;stats.receiptBatches++;
     }finally{flushing=false;}
+  }
+  function trimDisplay(){
+    const list=store?.state?.chat?.chatLog;
+    if(!rowLimit||!Array.isArray(list)||list.length<=rowLimit)return;
+    stats.rowsTrimmed+=list.length-rowLimit;
+    // Preserve the native oldest cursor, plus recent display rows. Notification,
+    // login, balance, pinned-message and deletion state remain native.
+    store._withCommit(()=>{store.state.chat.chatLog=[list[0],...list.slice(-(rowLimit-1))];});
   }
   function filterHistory(items){
     if(!Array.isArray(items))return items;
@@ -102,7 +114,7 @@ export function installChatLight({enabled=true,receiptBatchMs=150}={}) {
     stats.state='active';
     // If initial history beat discovery, prune it once without another HTTP call.
     const history=store.state.chat.chatLog;
-    if(history.length>2&&history.some((v,index)=>index>0&&index<history.length-1&&suppress(v)))store.commit('chat/INIT_CHAT_LOG',history);
+    if(history.length>2&&(rowLimit&&history.length>rowLimit||history.some((v,index)=>index>0&&index<history.length-1&&suppress(v))))store.commit('chat/INIT_CHAT_LOG',history);
     return true;
   }
   function active(){
@@ -121,11 +133,16 @@ export function installChatLight({enabled=true,receiptBatchMs=150}={}) {
         if(!['chat/INSERT_CHAT_LOG','chat/INIT_CHAT_LOG'].includes(key)){
           // Keep native clear/history/mention ordering. In particular, queued
           // rows must never reappear after logout clears the chat log.
-          flushReceipts();return Reflect.apply(original,this,[payload,...args]);
+          flushReceipts();const result=Reflect.apply(original,this,[payload,...args]);if(active())trimDisplay();return result;
         }
         if(!active())return Reflect.apply(original,this,[payload,...args]);
         if(key==='chat/INSERT_CHAT_LOG'){
-          if(suppress(payload)){stats.suppressedLive++;stats.suppressedByType[payload.type]++;return;}
+          if(suppress(payload)){
+            stats.suppressedLive++;
+            if(payload.type==='chat_red_record')stats.receiptsSuppressed++;
+            else stats.suppressedByType[payload.type]++;
+            return;
+          }
           if(payload?.type==='chat_red_record'){
             receipts.push(payload);stats.receiptsQueued++;stats.maxQueuedReceipts=Math.max(stats.maxQueuedReceipts,receipts.length);
             if(receipts.length>=128)flushReceipts();
@@ -135,9 +152,9 @@ export function installChatLight({enabled=true,receiptBatchMs=150}={}) {
           // Envelope cards and unknown/control-related entries never wait for a timer.
           flushReceipts();
           if(payload?.type==='chat_red')stats.envelopesPassed++;else stats.unknownPassed++;
-          return Reflect.apply(original,this,[payload,...args]);
+          const result=Reflect.apply(original,this,[payload,...args]);trimDisplay();return result;
         }
-        flushReceipts();return Reflect.apply(original,this,[filterHistory(payload),...args]);
+        flushReceipts();const result=Reflect.apply(original,this,[filterHistory(payload),...args]);trimDisplay();return result;
       };
       list[0]=wrapper;storeHooks.push({key,list,original,wrapper});
     }
@@ -172,9 +189,11 @@ export function sanitizeChatLightSnapshot(value,enabled=true){
   if(!value||typeof value!=='object')return {enabled,state:'snapshot-unavailable'};
   const states=['disabled','waiting-store','unsupported-store','unsupported-room','ready','active','stopped','store-changed'];
   const out={enabled:value.enabled===true,state:states.includes(value.state)?value.state:'snapshot-unavailable',scope:'current-document'};
-  for(const name of ['suppressedLive','historyRowsSeen','historyRowsRemoved','historyAnchorsKept','historyBatches','envelopesPassed','unknownPassed','receiptsQueued','receiptsApplied','receiptBatches','maxQueuedReceipts','paginationPrevented','pendingReceipts','currentRows'])
+  if(value.profile==='vuex-chat-display-v2')out.profile=value.profile;
+  out.receiptMode=['hidden-before-store','batched'].includes(value.receiptMode)?value.receiptMode:'unknown';
+  for(const name of ['maxRows','receiptsSuppressed','rowsTrimmed','suppressedLive','historyRowsSeen','historyRowsRemoved','historyAnchorsKept','historyBatches','envelopesPassed','unknownPassed','receiptsQueued','receiptsApplied','receiptBatches','maxQueuedReceipts','paginationPrevented','pendingReceipts','currentRows'])
     if(Number.isSafeInteger(value[name])&&value[name]>=0)out[name]=value[name];
-  out.suppressedByType={};for(const name of ['string','img','share_order','chat_game_invite','chat_dragon','chat_mini_dragon'])
+  out.suppressedByType={};for(const name of ['string','img','share_order','chat_game_invite','chat_dragon','chat_mini_dragon','mission_reward','minigame_jackpot'])
     if(Number.isSafeInteger(value.suppressedByType?.[name])&&value.suppressedByType[name]>=0)out.suppressedByType[name]=value.suppressedByType[name];
   if(typeof value.capturedAt==='string'&&value.capturedAt.length<=40&&Number.isFinite(Date.parse(value.capturedAt)))out.capturedAt=new Date(value.capturedAt).toISOString();
   return out;

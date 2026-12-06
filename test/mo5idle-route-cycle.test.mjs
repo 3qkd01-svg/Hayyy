@@ -49,11 +49,11 @@ test('expired login and server backoff both defer idle visits',{timeout:6000},as
   const f=await fixture();try{
     await f.page.evaluate(()=>{document.querySelector('#app').__vue__.$store.getters['user/loginStatus']=false;});
     const first=createIdleRouteCycle(f,{untilAt:Date.now()+220,intervalMs:25,chatStayMs:10,routeTimeoutMs:30,pollMs:5});
-    await first.run();assert.equal(first.report.cycles,0);assert.ok(first.report.skipped>0);
+    await first.run();assert.equal(first.report.cycles,0);assert.ok(first.report.skipped>0);assert.ok(first.report.deferredReasons['not-logged-in']>0);
     await f.page.evaluate(()=>{document.querySelector('#app').__vue__.$store.getters['user/loginStatus']=true;});
     f.claimBackoffUntil=Date.now()+1000;
     const second=createIdleRouteCycle(f,{untilAt:Date.now()+220,intervalMs:25,chatStayMs:10,routeTimeoutMs:30,pollMs:5});
-    await second.run();assert.equal(second.report.cycles,0);assert.ok(second.report.skipped>0);
+    await second.run();assert.equal(second.report.cycles,0);assert.ok(second.report.skipped>0);assert.ok(second.report.deferredReasons['server-backoff']>0);
     assert.equal((await f.page.evaluate(()=>window.navs)).length,1);
   }finally{await f.close();}
 });

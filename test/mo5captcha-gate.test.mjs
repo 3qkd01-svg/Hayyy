@@ -14,7 +14,7 @@ const predictions=top=>animals.map(([label])=>({label,score:label===top?0.96:0.0
 const clear=()=>({method:'fixture',passes:Array.from({length:3},()=>({scores:Array.from({length:6},(_,i)=>predictions([1,3,5].includes(i)?'pig':'cat'))}))});
 async function until(check,ms=5000){const end=Date.now()+ms;while(!await check()){if(Date.now()>end)throw Error('Condition deadline');await delay(20);}}
 async function fixture({reject=false,uncertain=false,unavailable=false,withPolicy=false,slowFirst=false,sticky=false,rateLimit=false,retryDelayMs=20,rootLooksReady=false,
-  challengeDocumentDelayMs=0,imageDelayMs=0,rootDelayMs=0,appDelayMs=0,observeLoading=false,clearOnRefresh=false,failClassificationOnce=false,failSelectionOnce=false}={}){
+  challengeDocumentDelayMs=0,imageDelayMs=0,rootDelayMs=0,appDelayMs=0,observeLoading=false,clearOnRefresh=false,failClassificationOnce=false,failSelectionOnce=false,modelIdleMs=15000}={}){
   const posts=[],checks=[],navs=[],navEvents=[],reloads=[],loadingChecks=[],challengeLoads=[],mobileRequests=[];
   const logs=[];let generation=0,factories=0,calls=0,disposed=false,disposals=0,allowed=true,rootLoadedAt=0,appLoadedAt=0;
   const server=http.createServer((req,res)=>{
@@ -53,7 +53,7 @@ async function fixture({reject=false,uncertain=false,unavailable=false,withPolic
   const reload=page.reload.bind(page);page.reload=options=>{reloads.push(options);return reload(options);};
   const session=withPolicy?await createSession(context,page,origin,{targetUrl:origin+'/mobile/#/lottery/48'}):null;
   const gate=createCaptchaGate({page,origin,waitingUrl:origin+'/mobile/#/lottery/48',reportDirectory:directory,pollMs:20,watcherPollMs:20,
-    retryDelayMs,retryMaxDelayMs:Math.max(retryDelayMs,40),modelRetryMs:20,canAct:()=>allowed,log:message=>logs.push(message),
+    retryDelayMs,retryMaxDelayMs:Math.max(retryDelayMs,40),modelRetryMs:20,modelIdleMs,canAct:()=>allowed,log:message=>logs.push(message),
     classifierFactory:async()=>{factories++;if(typeof unavailable==='number'?factories<=unavailable:unavailable)throw Error('PRIVATE_CREDENTIAL');return {source:{model:'fixture'},
       async classify(_images,{signal}={}){calls++;
         if(failClassificationOnce&&calls===1)throw Object.assign(Error('PRIVATE_RUNTIME_ERROR'),{code:'ERR_DLOPEN_FAILED'});
@@ -69,6 +69,7 @@ async function fixture({reject=false,uncertain=false,unavailable=false,withPolic
 test('a redirect to verify is solved without an explicit ensure call, then later episodes work again',{timeout:16000},async()=>{
   const f=await fixture();try{
     await f.page.goto(f.origin+'/mobile/#/lottery/48');await until(()=>f.gate.safe());
+    assert.equal(f.factories,0);
     await f.page.goto(f.origin+'/__verify/check');assert.equal(f.gate.safe(),false);
     await until(()=>f.gate.safe(),7000);assert.equal(new URL(f.page.url()).hash,'#/');
     assert.equal(f.posts.length,1);assert.equal(f.posts[0],'nonce-1-1,nonce-1-3,nonce-1-5');
@@ -77,6 +78,15 @@ test('a redirect to verify is solved without an explicit ensure call, then later
     assert.equal(f.gate.snapshot().episodes.length,2);assert.ok(f.gate.snapshot().episodes.every(e=>e.automaticRequests===1));
     assert.ok(!JSON.stringify(f.gate.snapshot()).includes('PRIVATE_'));assert.ok(!JSON.stringify(f.gate.snapshot()).includes('nonce-'));
   }finally{await f.close();}assert.equal(f.disposed,true);
+});
+test('the recognition model is released on an idle application and reloads for a later verification',{timeout:16000},async()=>{
+  const f=await fixture({modelIdleMs:80});try{
+    await f.page.goto(f.origin+'/mobile/#/lottery/48');await until(()=>f.gate.safe());assert.equal(f.factories,0);
+    await f.page.goto(f.origin+'/__verify/check');await until(()=>f.gate.safe()&&f.gate.snapshot().model.state==='idle-released',8000);
+    assert.equal(f.factories,1);assert.equal(f.disposals,1);assert.equal(f.gate.snapshot().model.releases,1);
+    await f.page.goto(f.origin+'/__verify/check');await until(()=>f.gate.safe(),7000);
+    assert.equal(f.factories,2);assert.equal(f.posts.length,2);
+  }finally{await f.close();}
 });
 test('uncertain images trigger F5 and recognition waits for the document and all six decoded pictures',{timeout:12000},async()=>{
   const f=await fixture({uncertain:1,challengeDocumentDelayMs:200,imageDelayMs:350,observeLoading:true});try{

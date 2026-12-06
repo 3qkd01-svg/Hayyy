@@ -1,4 +1,4 @@
-MO5TRONG1 KETNOI CAPTCHA 1.3.1
+MO5TRONG1 KETNOI CAPTCHA 1.4.0
 
 Ban rieng duoc tach tu ketnoi 1.1.2; giu ban cu de doi chieu.
 
@@ -10,6 +10,10 @@ CAI VA CHAY
 - Neu Visual C++ yeu cau restart, khoi dong lai VPS roi mo start.cmd;
   chuong trinh khong tu khoi dong lai Windows.
 - Dong chuong trinh cu, mo start.cmd. Chrome duoc chon tu dong, 400x900.
+- start.cmd tat QuickEdit cho cua so CMD hien tai de tranh dung chuong
+  trinh khi click chon chu. Khong doi Registry hay cai dat console toan may.
+  Neu tieu de CMD dang ghi Select, nhan Esc de thoat chon chu truoc.
+  Trinh duyet van co the hien thi du CMD dang dung khi ghi log.
 - Node 22 dung chung tai %LOCALAPPDATA%\MO5Runtime\node-v22.21.1-win-x64.
   Kiem tra SHA256 ZIP, du 2313 tep va chay thu npm truoc khi su dung.
   Bo thieu tep se duoc tai lai; khong chep Runtime private tu ban cu.
@@ -28,10 +32,15 @@ CAI VA CHAY
   phien; reports/vision-startup.json ghi rieng trang thai luc khoi dong.
 - Link HTTPS: Enter de giu link da luu/mac dinh. Mac dinh:
   https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48
-- Lan dau tai khoang 156 MB mo hinh co ban + 434 MB mo hinh bo sung.
+- CHI KHI GAP CAPTCHA: tai khoang 156 MB co ban + 434 MB bo sung lan dau.
   Kiem tra kich thuoc/SHA256 truoc khi dung; cac lan sau dung lai cache.
   Cache Windows: %LOCALAPPDATA%\MO5VERIFY\models.
-- Buoc chuan bi mo hinh dien ra truoc khi dem 120 giay dang nhap.
+- Khong nap mo hinh san neu trang khong yeu cau CAPTCHA. Nhan dang tu
+  bat khi gap xac minh; sau khi trang ung dung san sang 15 giay, dispose
+  mo hinh de giam RAM. Gap lai CAPTCHA thi tu nap lai tu cache.
+- Thoi gian nap/giai CAPTCHA khong tru vao 120 giay dang nhap.
+- vision-startup bao not-loaded/on-demand la binh thuong neu chua gap
+  CAPTCHA; khong dong nghia bi loi hay da chay thu giai anh.
 - Neu dang tu xu ly CAPTCHA khi khoi dong, tiep tuc doi cho den khi
   vao duoc ung dung. Sau do moi bat dau dem 120 giay dang nhap.
 - Tu dang nhap/OTP khi can. Nhan Enter trong cua so lenh de dung.
@@ -99,6 +108,20 @@ TU DONG XAC MINH
 - Nhan dang WebAssembly qua 180 giay se dong bo du phong bi ket va
   tao lai. Gap loi bo nhan dang khong ket luan mac dinh la loi mang.
 
+GIAM TAI CHAT
+- Loc chat_red_record (dong thong bao nguoi nhan li xi) truoc khi dua
+  vao danh sach Vuex. Khong con gom roi ve cac dong nay theo tung dot.
+- Loc tin thuong va the thong bao minigame/mission_reward da xac minh
+  la du lieu hien thi. Tin chat_red, thong bao phong bi, ghim, xoa tin,
+  tinh trang dang nhap va ket qua nhan cua chinh tai khoan van dung luong cu.
+- Giu toi da 80 dong hien thi: moc dau goc va cac dong gan nhat.
+  Chi danh sach hien thi bi gioi han; khong cat luong WebSocket.
+- Chi ap dung tren mau store/phong chat da nhan dien dung. Neu giao dien
+  thay doi, dung bo loc va ghi unsupported-store/unsupported-room; khong
+  sua mu cac ham cua trang. Bao cao chatLight cho biet thuc te co loc hay khong.
+- Khong can xoa DOM roi de Vue tao lai; khong ep garbage collection
+  trong chuong trinh dang chay.
+
 CAC CHUC NANG KETNOI GIU NGUYEN
 - Chi lay ID that tu WebSocket chat; khong du doan/tang ID.
 - Toi da 5 yeu cau mo mot ID moi/phien, dung yeu cau do trang ky san.
@@ -118,6 +141,11 @@ LUU DANG NHAP
 
 BAO CAO
 - reports/mo5trong1-ketnoi-*.json: lich, ket noi, CAPTCHA va ket qua.
+  chatLight: so dong nhan bi loc, so dong hien thi, trang thai ap dung.
+  resources: RAM cua Node, RAM trong/toan may, heap JavaScript va so DOM
+  cua Chrome. Heap JavaScript KHONG phai tong RAM cua Chrome.
+  Chi lay mau gan phien; tranh moc phat +/-2 giay va luc dang cho Mo.
+  Chu ky idleRouteCycle ghi them ly do moi lan bi hoan.
 - reports/vision-startup.json: bo nhan dang va trang thai luc khoi dong.
 - reports/runtime-check.json: phep thu Native trong tien trinh con.
 - reports/startup-error.json: loi khoi dong rut gon.

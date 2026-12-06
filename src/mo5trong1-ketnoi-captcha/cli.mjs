@@ -52,11 +52,12 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     session.captcha=createCaptchaGate({page,origin,waitingUrl:target,signal,reportDirectory:join(base,'reports'),
       canAct:()=>!session.active||session.active.navigationRestoreAllowed?.()!==false,
       classifierFactory:()=>classifierFactory({directory:modelDirectory,signal})});
-    console.log('mo5trong1 KET NOI CAPTCHA 1.3.1: Chrome; 400x900; ID that tu chat; toi da 5 API/mot ID/phien.');
+    console.log('mo5trong1 KET NOI CAPTCHA 1.4.0: Chrome; 400x900; ID that tu chat; toi da 5 API/mot ID/phien.');
     console.log('Khi cho: moi 5 phut vao chat 5 giay roi ve loto48. Dung chu ky tu phut55.');
     console.log('Phut 55 tai lai; phong cho /lottery/48; HH:59:50 vao chat. Theo doi /__verify/check lien tuc.');
-    console.log('Chuan bi mo hinh: khoang 156 MB co ban + 434 MB bo sung lan dau; tep hop le duoc dung lai.');
-    stage='captcha-model';await session.captcha.prepare();if(signal.aborted)return {ok:true};
+    console.log('Mo hinh CAPTCHA chi nap khi gap xac minh; giai phong sau 15 giay khi trang da san sang.');
+    console.log('Lan dau gap CAPTCHA can tai mo hinh; cac tep hop le duoc dung lai.');
+    if(signal.aborted)return {ok:true};
     await writeJson(join(base,'reports','vision-startup.json'),{version:1,at:new Date().toISOString(),model:session.captcha.snapshot().model});
     console.log('Tu dang nhap/OTP neu can. CAPTCHA duoc theo doi tu dong; cho dang nhap toi da 120 giay sau khi xac minh xong.');
     stage='web-navigation';session.startup={navigationStartedAt:Date.now(),navigationMs:null,loginWaitMs:null};const navigationMono=performance.now();
@@ -86,7 +87,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
       console.log('Da ve phong cho /lottery/48.');startAt=nextSlot(Math.max(startAt,Date.now()));
     }
   }catch(error){if(!signal.aborted){
-    failure=startupDiagnostic(error,{stage,selection:browserChoice});failure.release='1.3.1-ketnoi-captcha';
+    failure=startupDiagnostic(error,{stage,selection:browserChoice});failure.release='1.4.0-ketnoi-captcha';
     if(error.message==='CAPTCHA_OR_APP_NOT_READY'){failure.stage='captcha-check';failure.errorCode='CAPTCHA_OR_APP_NOT_READY';}
     if(session?.captcha)failure.captcha=session.captcha.snapshot();
     if(session?.navigation){failure.siteNavigation=session.navigation.snapshot();if(session.navigation.failed())failure.errorCode='SITE_NAVIGATION_BLOCKED';}

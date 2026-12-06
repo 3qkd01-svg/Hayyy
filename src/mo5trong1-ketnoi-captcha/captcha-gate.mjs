@@ -8,11 +8,12 @@ export function verificationUrl(value,origin){
 }
 export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,signal,reportDirectory,
   canAct=()=>true,log=console.log,pollMs=500,watcherPollMs=250,watcherFactory=watchVerification,
-  retryDelayMs=5000,retryMaxDelayMs=5000,modelRetryMs=5000}={}){
+  retryDelayMs=5000,retryMaxDelayMs=5000,modelRetryMs=5000,modelIdleMs=15000}={}){
   if(new URL(waitingUrl).origin!==origin)throw Error('WEB_ORIGIN_CHANGED_USE_FINAL_LINK');
   const routes=applicationUrls(waitingUrl);
   let closed=false,paused=0,checking=null,watcher=null,episodeController=null,modelPromise=null,model=null,modelError=null;
   let preparing=false,nextModelAttemptAt=0,modelAttempts=0;
+  let lastModelUseAt=0,predictions=0,modelReleases=0,releasing=null;
   let cached={app:false,challenge:false,document:null},episode=null,lastManualLog=false,predictionTail=Promise.resolve(),rateLimitUntil=0;
   const episodes=[];
   const safeCode=e=>typeof e?.code==='string'&&/^[A-Z0-9_]{1,60}$/.test(e.code)?e.code:'MODEL_RUNTIME_OR_DOWNLOAD_FAILED';
@@ -21,15 +22,23 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
     if(closed||signal?.aborted)return false;
     if(!preparing&&Date.now()<nextModelAttemptAt)return false;
     if(!preparing){preparing=true;modelAttempts++;
-      modelPromise=Promise.resolve().then(()=>classifierFactory()).then(async value=>{
+      modelPromise=Promise.resolve().then(()=>releasing).then(()=>{
+        if(closed||signal?.aborted)throw Error('STOPPED');return classifierFactory();
+      }).then(async value=>{
         if(closed||signal?.aborted){await value.dispose?.();return null;}
-        model=value;modelError=null;nextModelAttemptAt=0;log('BO NHAN DANG SAN SANG: '+(value.backend??'native-cpu'));return value;
+        model=value;modelError=null;nextModelAttemptAt=0;lastModelUseAt=Date.now();log('BO NHAN DANG SAN SANG: '+(value.backend??'native-cpu'));return value;
       }).catch(error=>{
         modelError=safeCode(error);nextModelAttemptAt=Date.now()+modelRetryMs;
         log('Bo nhan dang dang tu khoi phuc ('+modelError+'); thu lai sau '+Math.ceil(modelRetryMs/1000)+' giay.');return null;
       }).finally(()=>{preparing=false;});
     }
     return !!await modelPromise;
+  }
+  function releaseIdleModel(){
+    if(!model||preparing||predictions||watcher||episode||Date.now()-lastModelUseAt<modelIdleMs)return;
+    const previous=model;model=null;modelPromise=null;modelReleases++;
+    releasing=Promise.resolve().then(()=>previous.dispose?.()).catch(()=>{}).finally(()=>{releasing=null;});
+    log('Da giai phong mo hinh khi khong co CAPTCHA; tu nap lai khi can.');
   }
   function safe(){
     if(closed||paused||page.isClosed()||verificationUrl(page.url(),origin))return false;
@@ -54,6 +63,7 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
     await previous?.stop().catch(()=>{});
     watcher=null;episodeController=null;
     if(episode){episode.finishedAt=Date.now();episode.phase='application-ready';episode=null;}
+    if(model)lastModelUseAt=Date.now();
     lastManualLog=false;
   }
   async function refresh(){
@@ -95,6 +105,7 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
         }
         await finishEpisode();
       }
+      releaseIdleModel();
       return;
     }
     if(url.origin!==origin||!cached.challenge||!canAct())return;
@@ -113,6 +124,7 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
         const provider=await prepare().then(()=>model);
         if(!provider)throw Error('MODEL_UNAVAILABLE');
         if(episodeSignal.aborted||signal?.aborted||closed)throw Error('STOPPED');
+        predictions++;
         try{return await provider.classify(images,{...options,signal:episodeSignal});}
         catch(error){
           if(!episodeSignal.aborted&&!signal?.aborted&&!closed&&!['INVALID_IMAGE_BATCH','UNSUPPORTED_CHALLENGE_IMAGE','CHALLENGE_IMAGE_DECODE_FAILED'].includes(error.code??error.message)&&model===provider){
@@ -122,6 +134,7 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
           }
           throw error;
         }
+        finally{predictions--;lastModelUseAt=Date.now();}
       });
       predictionTail=task.catch(()=>{});return task;
     }};
@@ -154,7 +167,8 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
       if(episode){episode.finishedAt=Date.now();episode.phase='navigation-replaced';episode=null;}lastManualLog=false;
       let resumed=false;return ()=>{if(resumed)return;resumed=true;paused=Math.max(0,paused-1);cached={app:false,challenge:false,document:null};void tick();};
     },
-    snapshot(from=0){updateEpisode();return {version:1,ready:safe(),model:{state:model?'ready':preparing?'loading':modelError?'recovering':'not-loaded',
+    snapshot(from=0){updateEpisode();return {version:1,ready:safe(),model:{state:model?'ready':preparing?'loading':modelError?'recovering':modelReleases?'idle-released':'not-loaded',
+      loadPolicy:'on-demand',idleReleaseMs:modelIdleMs,releases:modelReleases,
       error:modelError,backend:model?.backend??(model?'native-cpu':null),attempts:modelAttempts,nextAttemptAt:nextModelAttemptAt||null,base:model?.source?.model??null,refiner:model?.refinementSource?.model??null},
       episodes:episodes.filter(e=>e.startedAt>=from||!e.finishedAt||e.finishedAt>=from).map(e=>({...e}))};},
     async ensure({deadlineAt=Date.now()+120000,cancelled=()=>false,waitForVerification=false}={}){
@@ -171,7 +185,7 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
       episodeController?.abort();await within(checking?.catch(()=>{}),1000,null);updateEpisode();
       const halted=watcher?.stop().catch(()=>{});watcher=null;
       if(episode&&!episode.finishedAt){episode.finishedAt=Date.now();episode.phase='stopped';}
-      const cleanup=Promise.allSettled([halted,predictionTail,modelPromise]).then(()=>model?.dispose()).catch(()=>{});
+      const cleanup=Promise.allSettled([halted,predictionTail,modelPromise,releasing]).then(()=>model?.dispose()).catch(()=>{});
       await within(cleanup,2500,null);
     }};
 }

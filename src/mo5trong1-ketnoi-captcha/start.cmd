@@ -1,6 +1,7 @@
 @echo off
 setlocal DisableDelayedExpansion
 cd /d "%~dp0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0disable-quickedit.ps1"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup-runtime.ps1" -AppDirectory "%~dp0." -PrerequisitesOnly
 if errorlevel 1 (
   echo Can sua Visual C++ Runtime. Mo PowerShell bang Run as administrator roi chay lai bo cai.

@@ -9,7 +9,7 @@ source = root / 'src/mo5trong1-ketnoi-captcha'
 baseline = root / 'dist/mo5trong1-ketnoi-1.1.2.zip'
 assert hashlib.sha256(baseline.read_bytes()).hexdigest() == '1a1adb51857fa45c2580dec9a7a35d49daf6cae462a3ec8cea9c957d13d94fec'
 changed = {'.gitignore','HUONG-DAN.txt','cli.mjs','session.mjs','site-navigation.mjs',
-           'legacy/scheduled-reload.mjs','package.json','package-lock.json','start.cmd'}
+           'legacy/scheduled-reload.mjs','legacy/chat-light.mjs','package.json','package-lock.json','start.cmd'}
 frozen = []
 with ZipFile(baseline) as old:
     names = [name.removeprefix('mo5trong1-ketnoi/') for name in old.namelist()]
@@ -23,12 +23,12 @@ with ZipFile(baseline) as old:
         before = old.read('mo5trong1-ketnoi/session.mjs').decode()
         after = (source / 'session.mjs').read_text()
         assert before[before.index(begin):before.index(end)] == after[after.index(begin):after.index(end)], begin
-names += ['captcha-gate.mjs','round-preparation.mjs','app-routes.mjs','npm-health.cjs','setup-runtime.ps1','vision-native-probe.mjs','idle-route-cycle.mjs']
+names += ['captcha-gate.mjs','round-preparation.mjs','app-routes.mjs','npm-health.cjs','setup-runtime.ps1','vision-native-probe.mjs','idle-route-cycle.mjs','resource-diagnostics.mjs','disable-quickedit.ps1']
 names += ['captcha/' + name for name in ['model-assets.mjs','model-source-manifest.json','refiner-source-manifest.json',
     'vision.mjs','native-vision.mjs','browser-vision.mjs','selection.mjs','refinement.mjs','watcher.mjs']]
 names = sorted(names)
-assert len(names) == len(set(names)) == 44
-assert len(frozen) == 19
+assert len(names) == len(set(names)) == 46
+assert len(frozen) == 18
 with ZipFile(root/'dist/mo5trong1-ketnoi-captcha-1.2.3.zip') as previous:
     for name in names:
         if name in {'captcha/selection.mjs','captcha/refinement.mjs','captcha/model-assets.mjs','captcha/model-source-manifest.json',
@@ -42,10 +42,10 @@ with ZipFile(root/'dist/mo5trong1-ketnoi-captcha-1.3.0.zip') as previous:
     before['packages']['']['version'] = after['packages']['']['version']
     assert before == after, 'Dependency lock changed beyond application version'
     for name in names:
-        if name.startswith('captcha/') or name in {'captcha-gate.mjs','app-routes.mjs','round-preparation.mjs','legacy/scheduled-reload.mjs','setup-runtime.ps1','vision-native-probe.mjs','start.cmd'}:
+        if name.startswith('captcha/') or name in {'app-routes.mjs','round-preparation.mjs','legacy/scheduled-reload.mjs','setup-runtime.ps1','vision-native-probe.mjs'}:
             assert (source/name).read_bytes() == previous.read('mo5trong1-ketnoi-captcha/'+name), name
 version = json.loads((source/'package.json').read_text())['version']
-assert version == '1.3.1'
+assert version == '1.4.0'
 target = root/f'dist/mo5trong1-ketnoi-captcha-{version}.zip'
 target.parent.mkdir(exist_ok=True)
 with ZipFile(target,'w',ZIP_DEFLATED,compresslevel=9) as z:
