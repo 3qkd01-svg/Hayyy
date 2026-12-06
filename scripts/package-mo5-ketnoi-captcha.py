@@ -23,11 +23,11 @@ with ZipFile(baseline) as old:
         before = old.read('mo5trong1-ketnoi/session.mjs').decode()
         after = (source / 'session.mjs').read_text()
         assert before[before.index(begin):before.index(end)] == after[after.index(begin):after.index(end)], begin
-names += ['captcha-gate.mjs','round-preparation.mjs','app-routes.mjs','npm-health.cjs','setup-runtime.ps1','vision-native-probe.mjs']
+names += ['captcha-gate.mjs','round-preparation.mjs','app-routes.mjs','npm-health.cjs','setup-runtime.ps1','vision-native-probe.mjs','idle-route-cycle.mjs']
 names += ['captcha/' + name for name in ['model-assets.mjs','model-source-manifest.json','refiner-source-manifest.json',
     'vision.mjs','native-vision.mjs','browser-vision.mjs','selection.mjs','refinement.mjs','watcher.mjs']]
 names = sorted(names)
-assert len(names) == len(set(names)) == 43
+assert len(names) == len(set(names)) == 44
 assert len(frozen) == 19
 with ZipFile(root/'dist/mo5trong1-ketnoi-captcha-1.2.3.zip') as previous:
     for name in names:
@@ -35,8 +35,17 @@ with ZipFile(root/'dist/mo5trong1-ketnoi-captcha-1.2.3.zip') as previous:
                     'captcha/refiner-source-manifest.json','app-routes.mjs','round-preparation.mjs','legacy/scheduled-reload.mjs'}:
             assert (source/name).read_bytes() == previous.read('mo5trong1-ketnoi-captcha/'+name), name
     assert (source/'captcha/native-vision.mjs').read_bytes() == previous.read('mo5trong1-ketnoi-captcha/captcha/vision.mjs')
+with ZipFile(root/'dist/mo5trong1-ketnoi-captcha-1.3.0.zip') as previous:
+    before = json.loads(previous.read('mo5trong1-ketnoi-captcha/package-lock.json'))
+    after = json.loads((source/'package-lock.json').read_text())
+    before['version'] = after['version']
+    before['packages']['']['version'] = after['packages']['']['version']
+    assert before == after, 'Dependency lock changed beyond application version'
+    for name in names:
+        if name.startswith('captcha/') or name in {'captcha-gate.mjs','app-routes.mjs','round-preparation.mjs','legacy/scheduled-reload.mjs','setup-runtime.ps1','vision-native-probe.mjs','start.cmd'}:
+            assert (source/name).read_bytes() == previous.read('mo5trong1-ketnoi-captcha/'+name), name
 version = json.loads((source/'package.json').read_text())['version']
-assert version == '1.3.0'
+assert version == '1.3.1'
 target = root/f'dist/mo5trong1-ketnoi-captcha-{version}.zip'
 target.parent.mkdir(exist_ok=True)
 with ZipFile(target,'w',ZIP_DEFLATED,compresslevel=9) as z:

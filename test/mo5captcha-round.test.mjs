@@ -8,13 +8,16 @@ test('real schedule refreshes at minute55 and enters chat at59:50',()=>{
   assert.deepEqual(roundTimes(slot),{reloadAt:Date.parse('2030-01-01T18:55:00+07:00'),enterChatAt:Date.parse('2030-01-01T18:59:50+07:00')});
 });
 test('waiting route and scheduled refresh retain exactly five native signed requests for one live ID',{timeout:18000},async()=>{
-  const real=Date.now,offset=slot-6000-real();Date.now=()=>real()+offset;let f,timer;
+  const real=Date.now,offset=slot-8000-real();Date.now=()=>real()+offset;let f,timer;
   try{
     f=await fixture({nativeApi:true,clockOffset:offset,sessionFactory:createSession,replyCodes:Array(5).fill(1)});
+    await f.session.navigation.home();
     timer=setTimeout(()=>f.emit(15151),slot-Date.now()+200);
-    const report=await runRound(f.session,{startAt:slot,endAt:slot+2500,leadMs:3000,reloadLeadMs:4500,pollMs:25,log:()=>{}});
+    const report=await runRound(f.session,{startAt:slot,endAt:slot+2500,leadMs:3000,reloadLeadMs:4500,pollMs:25,idleCycleOptions:{intervalMs:300,chatStayMs:80,routeTimeoutMs:100,pollMs:20},log:()=>{}});
     assert.equal(f.claims.length,5);assert.ok(f.claims.every(c=>c.id==='15151'));assert.equal(report.outcome,'confirmed-success');
     assert.equal(report.idValidation.allSentIdsMatch,true);assert.equal(f.documents,2);
+    assert.ok(report.idleRouteCycle.cycles>=1);
+    assert.ok(report.idleRouteCycle.events.every(e=>e.at<slot-4500));
     const navs=await f.page.evaluate(()=>window.navs);
     assert.ok(navs.some(n=>n.hash==='#/lottery/48'));
     assert.ok(navs.filter(n=>n.hash==='#/chatRoom').every(n=>n.at>=slot-3000));

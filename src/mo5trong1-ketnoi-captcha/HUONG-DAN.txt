@@ -1,4 +1,4 @@
-MO5TRONG1 KETNOI CAPTCHA 1.3.0
+MO5TRONG1 KETNOI CAPTCHA 1.3.1
 
 Ban rieng duoc tach tu ketnoi 1.1.2; giu ban cu de doi chieu.
 
@@ -37,6 +37,17 @@ CAI VA CHAY
 - Tu dang nhap/OTP khi can. Nhan Enter trong cua so lenh de dung.
 
 LICH - GIO HA NOI
+- Trong luc doi: moi 5 phut vao chat khoang 5 giay roi ve loto48,
+  tren cung mot tab. Chi doi hash; khong F5 hay mo tab moi o chu ky nay.
+- Dung chu ky truoc buoc tai lai phut55. Khong chen vao luc HH:59:50
+  hay luc dang nhan/cho phan hoi. Het phien van giu chat 5 phut nhu cu.
+- Dang xac minh, het dang nhap, phan hoi cham hay co Retry-After:
+  hoan luot chuyen trang; khong dieu huong de pha buoc dang xu ly.
+- Lenh chuyen trang co han 1,5 giay. Lenh bi tre khong duoc doi
+  duong dan sau khi lich phut55 da bat dau. Khong bao da vao chat
+  san sang chi dua vao chu ky nay; xac nhan ket noi van theo lich.
+- Bao cao them idleRouteCycle: so chu ky, luot hoan va loi cho trang.
+  Chuyen trang dinh ky khong bao dam khac phuc moi loi treo/mang.
 - Van dung cac phien 11, 13, 15, 17, 19, 21 gio va tu chon phien tiep.
 - HH:55:00 tai lai, kiem tra CAPTCHA, ve phong cho #/lottery/48.
 - HH:59:50 vao #/chatRoom khi trang da san sang.

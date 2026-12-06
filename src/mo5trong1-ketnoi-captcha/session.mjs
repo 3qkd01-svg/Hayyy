@@ -13,6 +13,7 @@ import {installBrowserPolicy} from './browser-policy.mjs';
 import {createBootstrapTracker,createTransportWarmup,packetClock} from './connection-state.mjs';
 import {installConnectionPerformance,createLoopMeasurement} from './connection-diagnostics.mjs';
 import {createSiteNavigation} from './site-navigation.mjs';
+import {createIdleRouteCycle} from './idle-route-cycle.mjs';
 
 export async function createSession(context,page,origin,{targetUrl,guardOptions={}}={}){
   let envelope=null;
@@ -81,14 +82,14 @@ export async function createSession(context,page,origin,{targetUrl,guardOptions=
 
 export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_LEAD_MS,pollMs=250,
   knownIds=new Set(),reserve=async()=>true,cancelled=()=>false,initialWarmup=false,
-  reloadLeadMs=RELOAD_LEAD_MS,recoveryGraceMs=3000,recoveryCooldownMs=15000,log=console.log}={}){
+  reloadLeadMs=RELOAD_LEAD_MS,recoveryGraceMs=3000,recoveryCooldownMs=15000,idleCycleOptions={},log=console.log}={}){
   checkSlot(startAt);
   const {page,context,origin,burstKey}=session,records=new Map();
   const transportBefore={...session.browserPolicy.stats};
   const socketsBefore={...session.socketStats},loop=createLoopMeasurement(startAt-leadMs-5000);
   let selected=false,finished=false,dispatching=false,admitted=0,recovery,peak,timer,setup,burstTask;
   let resolve;const completion=new Promise(r=>{resolve=r;});
-  const report={version:1,build:'mo5trong1',release:'1.3.0-ketnoi-captcha',startedAt:new Date().toISOString(),
+  const report={version:1,build:'mo5trong1',release:'1.3.1-ketnoi-captcha',startedAt:new Date().toISOString(),
     window:{startAt,endAt,enterChatAt:startAt-leadMs},observation:null,
     idValidation:{source:'live-chat-websocket',sourceVerified:false,observedId:null,checkedBeforeSend:true,matchingRequests:0,blockedMismatches:0,allSentIdsMatch:null},
     api:{ids:[],perId:5,maximum:5,state:'waiting-event',forwardedCount:0,forwardingStartedAt:null,eventToFirstForwardMs:null},requests:[],navigation:[],
@@ -97,6 +98,8 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
   const stop=reason=>{if(!finished){finished=true;report.endReason=reason;recovery?.stop();resolve();}};
   const stopped=()=>finished||cancelled()||page.isClosed()||session.navigation.failed();
   const mark=step=>{report.navigation.push({step,at:new Date().toISOString()});log(step);};
+  const idle=createIdleRouteCycle(session,{...idleCycleOptions,untilAt:startAt-reloadLeadMs,mark,cancelled:stopped});
+  report.idleRouteCycle=idle.report;
   const warmup=createTransportWarmup(session,{at:startAt-leadMs-5000,latestAt:startAt-leadMs,cancelled:stopped,pollMs});
   report.connectionWarmup=warmup.report;
   const reload=createScheduledReload(session,{startAt,enterAt:startAt-leadMs,reloadLeadMs,mark,cancelled:stopped,pollMs});
@@ -208,6 +211,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     },Math.min(pollMs,100));
     setup=prepareConnectionRound(session,{startAt,endAt,leadMs,mark,cancelled:stopped,pollMs,
       reloadBeforeEntry:async()=>{
+        await idle.run();if(stopped())throw Error('STOPPED');
         if(!session.navigation.onTarget())await session.navigation.ensure();
         if(session.navigation.failed())throw Error('SITE_NAVIGATION_BLOCKED');
         await reload.run();await session.persistence?.checkpoint('before-chat');await warmup.run();
@@ -235,7 +239,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     if(!successes.length&&report.transport.blockedRedirects){report.outcome='redirect-blocked';report.endReason='api-redirect-blocked';}
     return JSON.parse(JSON.stringify(report));
   }finally{
-    clearInterval(timer);finished=true;recovery?.stop();reload.stop();warmup.stop();loop.finish();if(session.active===active)session.active=null;
+    clearInterval(timer);finished=true;idle.stop();recovery?.stop();reload.stop();warmup.stop();loop.finish();if(session.active===active)session.active=null;
     for(const [name,fn]of [['request',onRequest],['response',onResponse],['requestfinished',onFinished],['requestfailed',onFailed]])context.off(name,fn);
     if(peak)await peak.finish().catch(()=>{});void setup;
   }
