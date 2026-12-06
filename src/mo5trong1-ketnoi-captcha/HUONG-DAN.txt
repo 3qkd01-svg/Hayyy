@@ -1,4 +1,4 @@
-MO5TRONG1 KETNOI CAPTCHA 1.2.5
+MO5TRONG1 KETNOI CAPTCHA 1.3.0
 
 Ban rieng duoc tach tu ketnoi 1.1.2; giu ban cu de doi chieu.
 
@@ -16,9 +16,16 @@ CAI VA CHAY
 - Lenh tai ban moi chi chuyen link va cookie tu cung mot ban cu.
   start.cmd kiem tra npm thuc su nap duoc semver, walk-up-path va config.
 - Neu npm ci loi, doc loi cu the; khong mac dinh ket luan la loi mang.
-- start.cmd kiem tra Visual C++ truoc khi nap ONNX. Neu ONNX van loi,
-  reports/runtime-check.json co them danh sach DLL ONNX va DLL he thong
-  de phan biet tep thieu trong goi voi thu vien thieu tren VPS.
+- start.cmd thu nap ONNX trong tien trinh con. Neu DLL loi, tu chuyen
+  sang nhan dang bang Chrome WebAssembly, khong dung DLL ONNX cua Node.
+  Chrome du phong chay an rieng, chi doc mo hinh va anh tren localhost;
+  khong nap cookie/tai khoan hay truy cap trang dich trong cua so nay.
+- Bo du phong can them CPU/RAM; co the cham tren VPS it tai nguyen.
+  Moi VPS chi chay mot ban. Van can cai Google Chrome hoac ban portable
+  trong duong dan da ho tro nhu chuong trinh chinh.
+- reports/runtime-check.json chi la ket qua thu bo NATIVE; passed=false
+  khong dong nghia bo du phong loi. Xem backend va state trong bao cao
+  phien; reports/vision-startup.json ghi rieng trang thai luc khoi dong.
 - Link HTTPS: Enter de giu link da luu/mac dinh. Mac dinh:
   https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48
 - Lan dau tai khoang 156 MB mo hinh co ban + 434 MB mo hinh bo sung.
@@ -56,7 +63,7 @@ TU DONG XAC MINH
 - Chi coi thanh cong khi trang ung dung that da tai len; bam Xac nhan
   hay nhan HTTP 200 rieng le khong du de bao da vuot CAPTCHA.
 - Nhan Enter de dung bat ky luc nao. Neu ban tu chon anh, tu dong
-  tam dung de khong ghi de lua chon. Loi mo hinh can xu ly thu cong.
+  tam dung de khong ghi de lua chon cua ban.
 - Sau khi xac minh: mo link chat cu day du /mobile/, ve trang chu #/,
   cho dang nhap toi da 120 giay, roi vao #/lottery/48 (xo so 75 giay).
 - Truoc khi tro ve link chat cu, cho trang sau xac minh tai xong.
@@ -72,9 +79,14 @@ TU DONG XAC MINH
 - Khi lenh nhan dang cho phan hoi, hoan xu ly xac minh den luc luot
   nhan ket thuc de tranh dieu huong lam huy yeu cau dang chay.
 - Chi luu toi da 8 anh CAPTCHA moi dot; su kien bao cao co gioi han.
-- Neu mo hinh khong nap duoc, trang binh thuong van su dung duoc;
-  CAPTCHA can giai thu cong. Loi ERR_DLOPEN_FAILED can kiem tra DLL/
-  Visual C++ Runtime, khong ket luan ngay la loi mang.
+- Loi nap/nhan dang: tu khoi phuc bo nhan dang, thu lai sau 5 giay.
+  Chua co bo nhan dang san sang thi khong gia vo dang nhan dang va
+  khong F5 vo ich. Khi bo nhan dang san sang, tu tiep tuc vong doi anh.
+- Anh khong giai ma duoc, khong chac, hoac thao tac chon/bam loi:
+  tu F5 de doi anh, cho load xong va du 6 anh roi thu tiep. Khong gioi
+  han so luot, van ton trong Retry-After khi may chu gioi han tan suat.
+- Nhan dang WebAssembly qua 180 giay se dong bo du phong bi ket va
+  tao lai. Gap loi bo nhan dang khong ket luan mac dinh la loi mang.
 
 CAC CHUC NANG KETNOI GIU NGUYEN
 - Chi lay ID that tu WebSocket chat; khong du doan/tang ID.
@@ -95,8 +107,12 @@ LUU DANG NHAP
 
 BAO CAO
 - reports/mo5trong1-ketnoi-*.json: lich, ket noi, CAPTCHA va ket qua.
+- reports/vision-startup.json: bo nhan dang va trang thai luc khoi dong.
+- reports/runtime-check.json: phep thu Native trong tien trinh con.
 - reports/startup-error.json: loi khoi dong rut gon.
 - reports/captcha-*.png: chi luoi anh xac minh de kiem tra khi can.
-- Ban tich hop da qua kiem thu trinh duyet cuc bo voi may chu mo phong.
+- Da kiem thu luong tu khoi phuc/F5 bang may chu mo phong.
+  Mo hinh CLIP that va mo hinh bo sung da duoc thu WebAssembly trong
+  Chromium Linux cuc bo; khong phai phep thu ti le vuot CAPTCHA that.
   Chua chay nhan that tren trang dich/Windows VPS trong lan cap nhat nay.
 - Khong tat kiem tra HTTPS hay cai chung chi proxy Codex len may ban.

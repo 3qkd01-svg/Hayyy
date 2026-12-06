@@ -29,5 +29,11 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+if not defined MO5_VISION_BACKEND set "MO5_VISION_BACKEND=auto"
+if /I "%MO5_VISION_BACKEND%"=="browser-wasm" goto application
+"%MO5_NODE%" "%~dp0vision-native-probe.mjs" >nul 2>nul
+if errorlevel 1 set "MO5_VISION_BACKEND=browser-wasm"
+:application
+echo Bo nhan dang: %MO5_VISION_BACKEND%
 "%MO5_NODE%" "%~dp0cli.mjs"
 pause

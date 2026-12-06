@@ -1,64 +1,36 @@
-import {fileURLToPath} from 'node:url';
-import {join} from 'node:path';
-import {ensureModelAssets} from './model-assets.mjs';
-import {animals} from './selection.mjs';
-import {refinementPlan,combineRefinement} from './refinement.mjs';
-
-export async function createVision({directory=fileURLToPath(new URL('./models/',import.meta.url)),
-  refinementDirectory=join(directory,'..','clip-large-c30779016690'),signal,log=console.log,enableRefinement=true}={}){
-  const source=await ensureModelAssets(directory,{allowDownload:true,signal,progress:row=>log('Tai mo hinh: '+row.percent+'%')});
-  const refinementSource=enableRefinement?await ensureModelAssets(refinementDirectory,{kind:'refiner',allowDownload:true,signal,
-    progress:row=>log('Tai mo hinh bo sung: '+row.percent+'%')}):null;
-  if(signal?.aborted)throw Error('STOPPED');
-  const [{pipeline,env,RawImage},{default:sharp}]=await Promise.all([import('@huggingface/transformers'),import('sharp')]);
-  env.allowRemoteModels=false;
-  const model=await pipeline('zero-shot-image-classification',directory,{device:'cpu',dtype:'q8',local_files_only:true,
-    session_options:{intraOpNumThreads:2,interOpNumThreads:1}});
-  const nameFor=new Map(animals.map(([name,text])=>[text,name]));
-  let refinerPromise;
-  const getRefiner=()=>refinerPromise??=pipeline('zero-shot-image-classification',refinementDirectory,{device:'cpu',dtype:'q8',local_files_only:true,
-    session_options:{intraOpNumThreads:2,interOpNumThreads:1}});
-  async function evaluate(engine,inputs,cancelled){
-    const passes=[];
-    for(const [view,background,template]of [['white','#ffffff','This is a picture of {}.'],
-      ['black','#000000','This is a picture of {}.'],['white-cropped-description','#ffffff','A cropped photo of {}.']]){
-      if(cancelled())throw Error('STOPPED');
-      const images=[];
-      for(const bytes of inputs){
-        const flattened=await sharp(bytes,{limitInputPixels:4194304}).flatten({background}).png().toBuffer();
-        images.push(await RawImage.fromBlob(new Blob([flattened],{type:'image/png'})));
-      }
-      const started=performance.now(),results=[];
-      for(const image of images){
-        if(cancelled())throw Error('STOPPED');
-        results.push(await engine(image,animals.map(item=>item[1]),{hypothesis_template:template}));
-      }
-      passes.push({view,template,ms:Math.round(performance.now()-started),
-        scores:results.map(list=>list.map(item=>({label:nameFor.get(item.label),score:item.score})))});
+import {createVision as createNativeVision} from './native-vision.mjs';
+import {createBrowserVision} from './browser-vision.mjs';
+let nativeUnavailable=false;
+const imageError=error=>['INVALID_IMAGE_BATCH','UNSUPPORTED_CHALLENGE_IMAGE','CHALLENGE_IMAGE_DECODE_FAILED'].includes(error?.code??error?.message);
+export async function createVision(options={}){
+  const {nativeFactory=createNativeVision,browserFactory=createBrowserVision,signal,log=console.log}=options;
+  const requested=options.backend??process.env.MO5_VISION_BACKEND??'auto';
+  let active,disposed=false,backupPromise;
+  const stopped=()=>disposed||signal?.aborted;
+  const fallback=()=>backupPromise??=(async()=>{
+    if(stopped())throw Error('STOPPED');
+    const previous=active;active=null;await previous?.dispose().catch(()=>{});
+    try{const value=await browserFactory(options);if(stopped()){await value.dispose();throw Error('STOPPED');}active=value;return value;}
+    catch(error){if(stopped())throw Error('STOPPED');error.code='VISION_BACKEND_UNAVAILABLE';throw error;}
+  })();
+  if(requested==='browser-wasm'||nativeUnavailable&&nativeFactory===createNativeVision)await fallback();
+  else{
+    try{active=await nativeFactory(options);}
+    catch(error){
+      if(stopped())throw Error('STOPPED');
+      if(nativeFactory===createNativeVision&&error.code==='ERR_DLOPEN_FAILED')nativeUnavailable=true;
+      log('Bo native chua nap duoc; chuyen sang Chrome WebAssembly.');await fallback();
     }
-    return {method:'three-view-clip-per-image-v1',passes};
   }
-  return {source,refinementSource,
-    async classify(dataUrls,{target,signal:trialSignal}={}){
-      if(!Array.isArray(dataUrls)||dataUrls.length!==6)throw Error('INVALID_IMAGE_BATCH');
-      const cancelled=()=>signal?.aborted||trialSignal?.aborted;
-      const inputs=[];
-      for(const dataUrl of dataUrls){
-        const match=String(dataUrl).match(/^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/=\r\n]+)$/);
-        if(!match||match[1].length>3000000)throw Error('UNSUPPORTED_CHALLENGE_IMAGE');
-        inputs.push(Buffer.from(match[1],'base64'));
+  return {get backend(){return active?.backend??'native-cpu';},get source(){return active?.source;},get refinementSource(){return active?.refinementSource;},
+    async classify(images,settings){
+      if(stopped()||settings?.signal?.aborted)throw Error('STOPPED');
+      try{return await active.classify(images,settings);}
+      catch(error){
+        if(stopped()||settings?.signal?.aborted||imageError(error))throw error;
+        if(active?.backend==='browser-wasm')throw error;
+        log('Bo native gap loi khi nhan dang; tu chuyen sang WebAssembly.');
+        const replacement=await fallback();if(stopped()||settings?.signal?.aborted)throw Error('STOPPED');return replacement.classify(images,settings);
       }
-      const primary=await evaluate(model,inputs,cancelled);
-      if(!enableRefinement||!target)return primary;
-      const plan=refinementPlan(target,primary);
-      if(!plan.indices.length)return primary;
-      if(cancelled())throw Error('STOPPED');
-      log('Kiem tra bo sung '+plan.indices.length+' o anh chua ro...');
-      const refiner=await getRefiner();
-      if(cancelled())throw Error('STOPPED');
-      const secondary=await evaluate(refiner,plan.indices.map(i=>inputs[i]),cancelled);
-      const result=combineRefinement(target,primary,secondary,plan.indices);
-      result.refinement.model={name:refinementSource.model,revision:refinementSource.revision};
-      return result;
-    },async dispose(){if(refinerPromise){try{await (await refinerPromise).dispose();}catch{}}await model.dispose();}};
+    },async dispose(){if(disposed)return;disposed=true;await active?.dispose().catch(()=>{});}};
 }

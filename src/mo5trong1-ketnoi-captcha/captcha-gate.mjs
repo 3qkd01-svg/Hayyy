@@ -8,23 +8,33 @@ export function verificationUrl(value,origin){
 }
 export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,signal,reportDirectory,
   canAct=()=>true,log=console.log,pollMs=500,watcherPollMs=250,watcherFactory=watchVerification,
-  retryDelayMs=5000,retryMaxDelayMs=5000}={}){
+  retryDelayMs=5000,retryMaxDelayMs=5000,modelRetryMs=5000}={}){
   if(new URL(waitingUrl).origin!==origin)throw Error('WEB_ORIGIN_CHANGED_USE_FINAL_LINK');
   const routes=applicationUrls(waitingUrl);
   let closed=false,paused=0,checking=null,watcher=null,episodeController=null,modelPromise=null,model=null,modelError=null;
+  let preparing=false,nextModelAttemptAt=0,modelAttempts=0;
   let cached={app:false,challenge:false,document:null},episode=null,lastManualLog=false,predictionTail=Promise.resolve(),rateLimitUntil=0;
   const episodes=[];
   const safeCode=e=>typeof e?.code==='string'&&/^[A-Z0-9_]{1,60}$/.test(e.code)?e.code:'MODEL_RUNTIME_OR_DOWNLOAD_FAILED';
   async function prepare(){
-    if(!modelPromise)modelPromise=Promise.resolve().then(()=>classifierFactory()).then(value=>{model=value;return value;}).catch(error=>{
-      modelError=safeCode(error);log('Bo nhan dang chua san sang ('+modelError+'). Neu co CAPTCHA, can xac minh thu cong.');return null;
-    });
+    if(model)return true;
+    if(closed||signal?.aborted)return false;
+    if(!preparing&&Date.now()<nextModelAttemptAt)return false;
+    if(!preparing){preparing=true;modelAttempts++;
+      modelPromise=Promise.resolve().then(()=>classifierFactory()).then(async value=>{
+        if(closed||signal?.aborted){await value.dispose?.();return null;}
+        model=value;modelError=null;nextModelAttemptAt=0;log('BO NHAN DANG SAN SANG: '+(value.backend??'native-cpu'));return value;
+      }).catch(error=>{
+        modelError=safeCode(error);nextModelAttemptAt=Date.now()+modelRetryMs;
+        log('Bo nhan dang dang tu khoi phuc ('+modelError+'); thu lai sau '+Math.ceil(modelRetryMs/1000)+' giay.');return null;
+      }).finally(()=>{preparing=false;});
+    }
     return !!await modelPromise;
   }
   function safe(){
     if(closed||paused||page.isClosed()||verificationUrl(page.url(),origin))return false;
     try{if(new URL(page.url()).origin!==origin)return false;}catch{return false;}
-    return cached.app&&!cached.challenge&&!watcher;
+    return cached.app&&!cached.challenge&&!watcher&&!episode;
   }
   function updateEpisode(){
     if(!episode||!watcher)return;
@@ -36,7 +46,8 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
     const item=snapshot.events.find(e=>e.kind==='classification');
     if(item){episode.target=item.target;episode.recognitionMs=item.ms;episode.refinedCells=item.refinement?.indices?.length??0;episode.reason=item.selection.reason??null;}
     episode.modelError=modelError;
-    if(snapshot.phase==='manual-required'&&!lastManualLog){lastManualLog=true;log('CAPTCHA chua hoan tat. Hay chon anh thu cong; chua bao san sang phong chat.');}
+    if(!model)episode.phase='recognizer-recovering';
+    if(snapshot.phase==='manual-required'&&!lastManualLog){lastManualLog=true;log('Da thay lua chon thu cong; cho ban hoan tat xac minh.');}
   }
   async function finishEpisode(){
     const previous=watcher;episodeController?.abort();
@@ -62,7 +73,7 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
       challenge:verificationUrl(url.href,origin)||state.challenge,document:url.origin+url.pathname+url.search};
     updateEpisode();
     if(cached.app&&!cached.challenge){
-      if(watcher&&episode){
+      if(episode){
         if(!canAct())return;
         const currentEpisode=episode;
         const routeTo=async target=>page.evaluate(({target,documentId})=>{
@@ -86,10 +97,14 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
       }
       return;
     }
-    if(url.origin!==origin||!cached.challenge||watcher||!canAct())return;
-    episodeController=new AbortController();episode={startedAt:Date.now(),finishedAt:null,phase:'detected',
+    if(url.origin!==origin||!cached.challenge||!canAct())return;
+    if(!episode){episode={startedAt:Date.now(),finishedAt:null,phase:'detected',
       observed:0,attempts:0,automaticRequests:0,pageRequests:0,target:null,reason:null,modelError:null};
-    episodes.push(episode);if(episodes.length>64)episodes.shift();
+      episodes.push(episode);if(episodes.length>64)episodes.shift();
+    }
+    if(!model){episode.phase='recognizer-recovering';episode.modelError=modelError;void prepare();return;}
+    if(watcher)return;
+    episodeController=new AbortController();
     log('Phat hien trang /__verify/: tu dong xu ly CAPTCHA.');
     const episodeSignal=episodeController.signal;
     const guarded={classify(images,options){
@@ -98,14 +113,22 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
         const provider=await prepare().then(()=>model);
         if(!provider)throw Error('MODEL_UNAVAILABLE');
         if(episodeSignal.aborted||signal?.aborted||closed)throw Error('STOPPED');
-        return provider.classify(images,{...options,signal:episodeSignal});
+        try{return await provider.classify(images,{...options,signal:episodeSignal});}
+        catch(error){
+          if(!episodeSignal.aborted&&!signal?.aborted&&!closed&&!['INVALID_IMAGE_BATCH','UNSUPPORTED_CHALLENGE_IMAGE','CHALLENGE_IMAGE_DECODE_FAILED'].includes(error.code??error.message)&&model===provider){
+            model=null;modelPromise=null;modelError=safeCode(error);nextModelAttemptAt=Date.now()+modelRetryMs;
+            void Promise.resolve(provider.dispose?.()).catch(()=>{});
+            log('Bo nhan dang gap loi; dang tu khoi phuc, chua dung tin cu de thao tac.');
+          }
+          throw error;
+        }
       });
       predictionTail=task.catch(()=>{});return task;
     }};
     watcher=watcherFactory({page,origin,classifier:guarded,reportDirectory,resumeUrl:routes.chat,
       retryChallenges:true,retryDelayMs,retryMaxDelayMs,
       initialRetryAt:rateLimitUntil,
-      canAct:()=>!closed&&!paused&&!episodeSignal.aborted&&!signal?.aborted&&Date.now()>=rateLimitUntil&&canAct(),pollMs:watcherPollMs,log});
+      canAct:()=>!!model&&!closed&&!paused&&!episodeSignal.aborted&&!signal?.aborted&&Date.now()>=rateLimitUntil&&canAct(),pollMs:watcherPollMs,log});
   }
   function tick(){
     if(closed||checking)return checking;
@@ -131,13 +154,13 @@ export function createCaptchaGate({page,origin,waitingUrl,classifierFactory,sign
       if(episode){episode.finishedAt=Date.now();episode.phase='navigation-replaced';episode=null;}lastManualLog=false;
       let resumed=false;return ()=>{if(resumed)return;resumed=true;paused=Math.max(0,paused-1);cached={app:false,challenge:false,document:null};void tick();};
     },
-    snapshot(from=0){updateEpisode();return {version:1,ready:safe(),model:{state:model?'ready':modelError?'unavailable':modelPromise?'loading':'not-loaded',
-      error:modelError,base:model?.source?.model??null,refiner:model?.refinementSource?.model??null},
+    snapshot(from=0){updateEpisode();return {version:1,ready:safe(),model:{state:model?'ready':preparing?'loading':modelError?'recovering':'not-loaded',
+      error:modelError,backend:model?.backend??(model?'native-cpu':null),attempts:modelAttempts,nextAttemptAt:nextModelAttemptAt||null,base:model?.source?.model??null,refiner:model?.refinementSource?.model??null},
       episodes:episodes.filter(e=>e.startedAt>=from||!e.finishedAt||e.finishedAt>=from).map(e=>({...e}))};},
     async ensure({deadlineAt=Date.now()+120000,cancelled=()=>false,waitForVerification=false}={}){
       while(!closed&&!signal?.aborted&&!cancelled()&&!page.isClosed()){
         await within(tick(),pollMs,null);if(safe())return true;
-        const retrying=waitForVerification&&watcher&&watcher.snapshot().phase!=='manual-required';
+        const retrying=waitForVerification&&(cached.challenge||watcher||episode)&&(!watcher||watcher.snapshot().phase!=='manual-required');
         if(Date.now()>=deadlineAt&&!retrying)throw Error('CAPTCHA_OR_APP_NOT_READY');
         await delay(retrying?pollMs:Math.max(1,Math.min(pollMs,deadlineAt-Date.now())));
       }

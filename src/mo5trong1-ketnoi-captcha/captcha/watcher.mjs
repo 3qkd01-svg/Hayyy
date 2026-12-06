@@ -30,7 +30,7 @@ export function watchVerification({page,origin,classifier,reportDirectory,log=co
   submissionTimeoutMs=15000,challengeTimeoutMs=15000,documentLoadTimeoutMs=30000,canAct=()=>true,initialRetryAt=0,
   screenshot=async file=>page.locator('.imgs-container').screenshot({path:file,timeout:1000,animations:'disabled'})}={}){
   let stopped=false,busy=null,seen=null,manual=false,pending=null,pendingAt=0,programRequestUntil=0,resumeAt=0,retry=null,missingSince=Date.now();
-  let documentMethod='GET',documentRequest=null,documentRequestedAt=0;
+  let documentMethod='GET',documentRequest=null,documentRequestedAt=0,programSelection=null;
   const submitted=new Set();
   let resumeTarget=null;try{const value=new URL(resumeUrl);if(value.origin===origin&&!value.pathname.startsWith('/__verify/'))resumeTarget=value;}catch{}
   const report={version:3,observed:0,attempts:0,requests:0,automaticRequests:0,pageRequests:0,resumeAttempts:0,
@@ -92,7 +92,7 @@ export function watchVerification({page,origin,classifier,reportDirectory,log=co
         });
         if(stopped||!canAct()||page.url()!==current.href)return;
         const visible=await captureChallenge(page,origin);
-        if(visible?.selected.length&&!submitted.has(visible.fingerprint)){
+        if(visible?.selected.length&&!submitted.has(visible.fingerprint)&&programSelection!==visible.fingerprint){
           manual=true;retry=null;report.nextRetryAt=null;report.phase='manual-required';event('user-selection-present');return;
         }
         if(!canAct()||stopped||page.url()!==current.href)return;
@@ -173,11 +173,12 @@ export function watchVerification({page,origin,classifier,reportDirectory,log=co
     const current=await captureChallenge(page,origin);
     if(!current||current.disabled||current.fingerprint!==challenge.fingerprint){event('challenge-changed');report.phase='watching';return;}
     if(current.selected.length){manual=true;report.phase='manual-required';event('user-selection-during-classification');return;}
-    for(const index of selection.indices){if(stopped||!canAct())return;await page.locator('.imgs-container .img-wrapper').nth(index).click();}
+    programSelection=challenge.fingerprint;
+    for(const index of selection.indices){if(stopped||!canAct())return;await page.locator('.imgs-container .img-wrapper').nth(index).click({timeout:5000});}
     const last=await captureChallenge(page,origin);
     if(stopped||!canAct()||!last||last.disabled||last.fingerprint!==challenge.fingerprint){event('challenge-changed-before-submit');return;}
     const selected=await page.locator('.imgs-container .img-wrapper').evaluateAll(els=>els.flatMap((el,i)=>el.classList.contains('selected')?[i]:[]));
-    if(JSON.stringify(selected)!==JSON.stringify(selection.indices)){event('selection-changed');manual=true;report.phase='manual-required';return;}
+    if(JSON.stringify(selected)!==JSON.stringify(selection.indices)){event('selection-changed');scheduleRetry('selection-not-confirmed');return;}
     report.attempts++;report.phase='submit-clicked';pending=challenge.fingerprint;pendingAt=Date.now();
     submitted.add(pending);if(submitted.size>256)submitted.delete(submitted.values().next().value);
     programRequestUntil=Date.now()+5000;event('submit-click-requested',{indices:selection.indices});
@@ -187,7 +188,7 @@ export function watchVerification({page,origin,classifier,reportDirectory,log=co
   if(initialRetryAt>Date.now())scheduleRetry('rate-limit',initialRetryAt-Date.now());
   const timer=setInterval(()=>{
     if(stopped||busy)return;
-    busy=tick().catch(()=>{if(!stopped){manual=true;report.phase='manual-required';event('verification-flow-error');log('Khong hoan tat duoc buoc tu dong; thu cong tren Chrome va gui bao cao.');}}).finally(()=>{busy=null;});
+    busy=tick().catch(()=>{if(!stopped){event('verification-flow-error');scheduleRetry('verification-flow-error');}}).finally(()=>{busy=null;});
   },pollMs);
   return {snapshot:()=>JSON.parse(JSON.stringify(report)),async stop(){stopped=true;clearInterval(timer);page.off('response',onResponse);page.off('request',onRequest);
     page.off('requestfinished',documentFinished);page.off('requestfailed',documentFinished);await busy?.catch(()=>{});}};

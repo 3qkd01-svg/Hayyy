@@ -130,29 +130,12 @@ function Invoke-Mo5RuntimeSetup {
         Write-Host 'Cai dung thu vien chuong trinh bang Node/npm da kiem tra...'
         & $node $npm ci --ignore-scripts --no-audit --no-fund --cache (Join-Path $local 'MO5Runtime/npm-cache')
         if ($LASTEXITCODE -ne 0) { throw ('APPLICATION_NPM_CI_FAILED_' + $LASTEXITCODE) }
-        $probe = @'
-import {writeFile,stat} from 'node:fs/promises';
-import {join,dirname} from 'node:path';
-import {createRequire} from 'node:module';
-const report={version:1,kind:'mo5-runtime-check',node:process.version,platform:process.platform,arch:process.arch,at:new Date().toISOString(),modules:[],passed:false};
-if(process.platform==='win32'){
-  const require=createRequire(join(process.cwd(),'package.json'));
-  const native=join(dirname(require.resolve('onnxruntime-node')),'..','bin','napi-v3','win32','x64');
-  const system=join(process.env.WINDIR??'C:\\Windows','System32');
-  report.dllFiles=[];
-  for(const [folder,names] of [[native,['onnxruntime_binding.node','onnxruntime.dll','DirectML.dll']],[system,['msvcp140.dll','msvcp140_1.dll','vcruntime140.dll','vcruntime140_1.dll','ucrtbase.dll','d3d12.dll']]])for(const name of names){
-    const value=await stat(join(folder,name)).catch(()=>null);report.dllFiles.push({name,present:!!value,bytes:value?.size??null,source:folder===native?'package':'system'});
-  }
-}
-for(const name of ['onnxruntime-node','sharp','@huggingface/transformers']){try{await import(name);report.modules.push({name,ok:true});}catch(e){report.modules.push({name,ok:false,errorCode:e.code??'IMPORT_FAILED',message:String(e.message).slice(0,2000)});break;}}
-report.passed=report.modules.length===3&&report.modules.every(m=>m.ok);
-await writeFile('reports/runtime-check.json',JSON.stringify(report,null,2));
-console.log(JSON.stringify(report));if(!report.passed)process.exitCode=1;
-'@
-        & $node --input-type=module -e $probe
-        if ($LASTEXITCODE -ne 0) { throw 'INFERENCE_RUNTIME_CHECK_FAILED_SEE_reports/runtime-check.json' }
+        & $node (Join-Path $directory 'vision-native-probe.mjs')
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host 'Native ONNX chua nap duoc; chuong trinh se tu dung Chrome WebAssembly.'
+        } else { Write-Host 'Bo native da nap duoc; co WebAssembly du phong neu can.' }
     } finally { Pop-Location }
-    Write-Host ('Node + npm + ONNX: OK. Runtime dung chung: ' + $runtime)
+    Write-Host ('Node + npm: OK. Se kiem tra bo nhan dang thuc te khi khoi dong. Runtime: ' + $runtime)
     if (-not $NoLaunch) { Start-Process -FilePath (Join-Path $directory 'start.cmd') -WorkingDirectory $directory }
 }
 

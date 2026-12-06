@@ -14,9 +14,9 @@ const predictions=top=>animals.map(([label])=>({label,score:label===top?0.96:0.0
 const clear=()=>({method:'fixture',passes:Array.from({length:3},()=>({scores:Array.from({length:6},(_,i)=>predictions([1,3,5].includes(i)?'pig':'cat'))}))});
 async function until(check,ms=5000){const end=Date.now()+ms;while(!await check()){if(Date.now()>end)throw Error('Condition deadline');await delay(20);}}
 async function fixture({reject=false,uncertain=false,unavailable=false,withPolicy=false,slowFirst=false,sticky=false,rateLimit=false,retryDelayMs=20,rootLooksReady=false,
-  challengeDocumentDelayMs=0,imageDelayMs=0,rootDelayMs=0,appDelayMs=0,observeLoading=false,clearOnRefresh=false}={}){
+  challengeDocumentDelayMs=0,imageDelayMs=0,rootDelayMs=0,appDelayMs=0,observeLoading=false,clearOnRefresh=false,failClassificationOnce=false,failSelectionOnce=false}={}){
   const posts=[],checks=[],navs=[],navEvents=[],reloads=[],loadingChecks=[],challengeLoads=[],mobileRequests=[];
-  let generation=0,factories=0,calls=0,disposed=false,allowed=true,rootLoadedAt=0,appLoadedAt=0;
+  const logs=[];let generation=0,factories=0,calls=0,disposed=false,disposals=0,allowed=true,rootLoadedAt=0,appLoadedAt=0;
   const server=http.createServer((req,res)=>{
     res.setHeader('Content-Type','text/html; charset=utf-8');
     const slow={'/slow-challenge.png':challengeDocumentDelayMs,'/slow-root.png':rootDelayMs,'/slow-app.png':appDelayMs};
@@ -39,7 +39,7 @@ async function fixture({reject=false,uncertain=false,unavailable=false,withPolic
         Array.from({length:6},(_,i)=>'<div class="img-wrapper" style="width:30px;height:30px"><img class="img" '+(imageDelayMs?'data-src':'src')+'="'+image+'" data-id="nonce-'+generation+'-'+i+'"></div>').join('')+
         '</div><button id="submit-btn">Xác nhận</button>'+(challengeDocumentDelayMs?'<img src="/slow-challenge.png">':'')+
         '<script>'+(imageDelayMs?'setTimeout(()=>document.querySelectorAll("img.img").forEach(i=>i.src=i.dataset.src),'+imageDelayMs+');':'')+
-        'document.querySelectorAll(".img-wrapper").forEach(w=>w.onclick=()=>w.classList.toggle("selected"));document.querySelector("#submit-btn").onclick=function(){if(this.disabled)return;this.disabled=true;const f=document.createElement("form");f.method="POST";f.action="/__verify/submit";const i=document.createElement("input");i.name="ct";i.value=[...document.querySelectorAll(".selected img")].map(x=>x.dataset.id).join(",");f.append(i);document.body.append(f);f.submit();};</script>');return;
+        'document.querySelectorAll(".img-wrapper").forEach((w,i)=>w.onclick=()=>{'+(failSelectionOnce&&generation===1?'if(i===3)return;':'')+'w.classList.toggle("selected");});document.querySelector("#submit-btn").onclick=function(){if(this.disabled)return;this.disabled=true;const f=document.createElement("form");f.method="POST";f.action="/__verify/submit";const i=document.createElement("input");i.name="ct";i.value=[...document.querySelectorAll(".selected img")].map(x=>x.dataset.id).join(",");f.append(i);document.body.append(f);f.submit();};</script>');return;
     }
     if(req.url==='/'){res.end((rootLooksReady?'<div id="app"></div><script>document.querySelector("#app").__vue__={};</script>':'<!doctype html><p>Continue to mobile.</p>')+(rootDelayMs?'<img src="/slow-root.png">':''));return;}
     if(req.url.startsWith('/mobile/'))mobileRequests.push(Date.now());
@@ -53,15 +53,16 @@ async function fixture({reject=false,uncertain=false,unavailable=false,withPolic
   const reload=page.reload.bind(page);page.reload=options=>{reloads.push(options);return reload(options);};
   const session=withPolicy?await createSession(context,page,origin,{targetUrl:origin+'/mobile/#/lottery/48'}):null;
   const gate=createCaptchaGate({page,origin,waitingUrl:origin+'/mobile/#/lottery/48',reportDirectory:directory,pollMs:20,watcherPollMs:20,
-    retryDelayMs,retryMaxDelayMs:Math.max(retryDelayMs,40),canAct:()=>allowed,log:()=>{},
-    classifierFactory:async()=>{factories++;if(unavailable)throw Error('PRIVATE_CREDENTIAL');return {source:{model:'fixture'},
+    retryDelayMs,retryMaxDelayMs:Math.max(retryDelayMs,40),modelRetryMs:20,canAct:()=>allowed,log:message=>logs.push(message),
+    classifierFactory:async()=>{factories++;if(typeof unavailable==='number'?factories<=unavailable:unavailable)throw Error('PRIVATE_CREDENTIAL');return {source:{model:'fixture'},
       async classify(_images,{signal}={}){calls++;
+        if(failClassificationOnce&&calls===1)throw Object.assign(Error('PRIVATE_RUNTIME_ERROR'),{code:'ERR_DLOPEN_FAILED'});
         if(observeLoading)loadingChecks.push({at:Date.now(),state:await page.evaluate(()=>({complete:document.readyState==='complete',images:[...document.querySelectorAll('img.img')].every(i=>i.complete&&i.naturalWidth>0)}))});
         if(slowFirst&&calls===1)await new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('STOPPED')),{once:true}));
-        const value=clear();if(typeof uncertain==='number'?calls<=uncertain:uncertain)for(const p of value.passes)p.scores[0]=animals.map(([label])=>({label,score:label==='cat'?0.5:label==='pig'?0.35:0.15/11}));return value;},async dispose(){disposed=true;}};}});
+        const value=clear();if(typeof uncertain==='number'?calls<=uncertain:uncertain)for(const p of value.passes)p.scores[0]=animals.map(([label])=>({label,score:label==='cat'?0.5:label==='pig'?0.35:0.15/11}));return value;},async dispose(){disposed=true;disposals++;}};}});
   if(session)session.captcha=gate;
-  return {page,gate,posts,checks,navs,navEvents,reloads,loadingChecks,challengeLoads,mobileRequests,origin,
-    get rootLoadedAt(){return rootLoadedAt;},get appLoadedAt(){return appLoadedAt;},get factories(){return factories;},get calls(){return calls;},get disposed(){return disposed;},
+  return {page,gate,posts,checks,navs,navEvents,reloads,loadingChecks,challengeLoads,mobileRequests,logs,origin,
+    get rootLoadedAt(){return rootLoadedAt;},get appLoadedAt(){return appLoadedAt;},get factories(){return factories;},get calls(){return calls;},get disposed(){return disposed;},get disposals(){return disposals;},
     setAllowed(value){allowed=value;},
     setReject(value){reject=value;},async close(){await gate.stop();session?.navigation.stop();await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}};
 }
@@ -163,11 +164,24 @@ test('a manual image selection during retry waiting is preserved',{timeout:10000
     assert.equal(f.checks.length,checks);assert.equal(f.posts.length,0);assert.equal(await f.page.locator('.img-wrapper.selected').count(),1);
   }finally{await f.close();}
 });
-test('missing model runtime permits ordinary app use but holds CAPTCHA for manual completion',{timeout:10000},async()=>{
+test('missing model runtime retries automatically and never claims to be recognizing images',{timeout:10000},async()=>{
   const f=await fixture({unavailable:true});try{
     assert.equal(await f.gate.prepare(),false);await f.page.goto(f.origin+'/mobile/#/lottery/48');await until(()=>f.gate.safe());
-    await f.page.goto(f.origin+'/__verify/check');await until(()=>f.gate.snapshot().episodes.some(e=>e.phase==='manual-required'));
+    await f.page.goto(f.origin+'/__verify/check');await until(()=>f.factories>=3);
     assert.equal(f.posts.length,0);assert.equal(f.gate.safe(),false);assert.ok(!JSON.stringify(f.gate.snapshot()).includes('PRIVATE_'));
+    assert.ok(!f.logs.some(message=>message.startsWith('Dang nhan dang anh:')));assert.equal(f.gate.snapshot().episodes[0].phase,'recognizer-recovering');
+  }finally{await f.close();}
+});
+test('a recognizer becomes available after failed starts and completes verification without manual intervention',{timeout:10000},async()=>{
+  const f=await fixture({unavailable:2});try{
+    await f.page.goto(f.origin+'/__verify/check');await until(()=>f.gate.safe(),7000);
+    assert.equal(f.factories,3);assert.equal(f.posts.length,1);assert.equal(f.calls,1);
+  }finally{await f.close();}
+});
+test('an inference runtime error recovers the recognizer then retries a fresh challenge',{timeout:10000},async()=>{
+  const f=await fixture({failClassificationOnce:true});try{
+    await f.page.goto(f.origin+'/__verify/check');await until(()=>f.gate.safe(),7000);
+    assert.equal(f.factories,2);assert.equal(f.calls,2);assert.equal(f.posts.length,1);assert.equal(f.disposals,1);
   }finally{await f.close();}
 });
 test('verification still works with the actual ketnoi media and navigation policy installed',{timeout:10000},async()=>{
@@ -191,5 +205,15 @@ test('an unresponsive renderer cannot defeat the gate deadline or prevent shutdo
     const evaluate=f.page.evaluate.bind(f.page);f.page.evaluate=()=>new Promise(()=>{});
     const started=Date.now();await assert.rejects(f.gate.ensure({deadlineAt:Date.now()+80}),/CAPTCHA_OR_APP_NOT_READY/);
     assert.ok(Date.now()-started<1000);await f.gate.stop();f.page.evaluate=evaluate;
+  }finally{await f.close();}
+});
+
+test('an incomplete automatic selection refreshes instead of mistaking its own partial clicks for manual input',{timeout:10000},async()=>{
+  const f=await fixture({failSelectionOnce:true});try{
+    await f.page.goto(f.origin+'/__verify/check');await until(()=>f.gate.safe(),7000);
+    assert.equal(f.calls,2);assert.equal(f.posts.length,1);assert.equal(f.reloads.length,1);
+    assert.equal(f.posts[0],'nonce-2-1,nonce-2-3,nonce-2-5');
+    assert.ok(f.gate.snapshot().episodes[0].retries>=1);
+    assert.ok(!f.logs.some(message=>message.includes('lua chon thu cong')));
   }finally{await f.close();}
 });
