@@ -1,0 +1,58 @@
+{
+  "release": "1.3.1-ketnoi-captcha",
+  "baseRelease": "1.3.0-ketnoi-captcha",
+  "idleRouteCycle": {
+    "intervalMs": 300000,
+    "chatStayMs": 5000,
+    "sameTab": true,
+    "navigationType": "hash",
+    "until": "before scheduled minute55 reload",
+    "deferredWhen": [
+      "verification or application not ready",
+      "expired login",
+      "HTTP bootstrap in flight",
+      "server backoff"
+    ],
+    "delayedRendererCommandsExpireAfterMs": 1500,
+    "retryDeferredChatReturn": true,
+    "reportKey": "idleRouteCycle"
+  },
+  "tests": {
+    "targetedJavaScriptCasesPassed": 11,
+    "failed": 0,
+    "periodicCycleCases": 5,
+    "cliCases": 3,
+    "roundCases": 3,
+    "acceleratedIdleCyclePlusNormalRoundPassed": true,
+    "delayedRendererCannotOverrideLaterRoute": true,
+    "verificationNotOverwritten": true,
+    "parserForms": 3,
+    "publicHttpsDownloadPassed": true,
+    "publicArchiveFilesMatch": 44,
+    "nativeWindowsTested": false,
+    "realTargetTested": false
+  },
+  "integrity": {
+    "sha256": "e3fd158cd9942daad28d4b0c589742695e28af397866ea5bd46fda82ec5baf9a",
+    "files": 44,
+    "unchangedBaselineFiles": 19,
+    "unchangedClaimSections": 3,
+    "captchaAndInferenceCodeUnchangedFrom130": true,
+    "scheduledPreparationAndReloadUnchanged": true,
+    "dependencyLockUnchangedExceptApplicationVersion": true
+  },
+  "installer": {
+    "commit": "513d9d78b565f8a6daa7830e03a662ac5f562c8f",
+    "sha256": "f1a610b9f133c7b8dbfdce02514ff700ccefc4cac462152cccc6c720737bfd54",
+    "artifactCommit": "0e25d7d22b357bdd0b98dea51e8675e929c1096d",
+    "loginRestored": true,
+    "corruptZipRejected": true,
+    "oldLockAndPrivateNodeNotCopied": true,
+    "runtimeSetupFailureBlocksLaunch": true,
+    "publicVerification": "PowerShell Linux; setup and application launch skipped"
+  },
+  "limitations": [
+    "Periodic route navigation cannot guarantee recovery from all browser or network hangs.",
+    "Chat dwell is approximately five seconds; unsafe transitions may defer return."
+  ]
+}
