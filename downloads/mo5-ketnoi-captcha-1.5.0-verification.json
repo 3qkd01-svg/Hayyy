@@ -1,0 +1,101 @@
+{
+  "release": "1.5.0-ketnoi-captcha",
+  "baseRelease": "1.4.0-ketnoi-captcha",
+  "earlyPreparation": {
+    "trustedMessagesOnly": true,
+    "observedSocketOriginsOnly": true,
+    "nativeSigningPreserved": true,
+    "wakeBindingCarriesNoIdAndGrantsNoAuthorization": true,
+    "independentlyObservedNodeFrameRequired": true,
+    "durableReservationRequiredBeforeUpstreamForwarding": true,
+    "maximumUpstreamRequestsPerRound": 5,
+    "guessedIds": false,
+    "mismatchedProvisionalCandidateNeverForwarded": true,
+    "unsupportedHookFallsBackToPreviousDispatch": true
+  },
+  "reporting": {
+    "nodeHttpCallTimingsSeparateFromBrowserXhr": true,
+    "notAPacketCapture": true,
+    "business1049DetectedWithoutMessage": true,
+    "knownRateLimitNotOverwrittenByRedirectOutcome": true
+  },
+  "tests": {
+    "uniqueLocalJavaScriptCasesPassed": 61,
+    "failed": 0,
+    "apiFastCases": 8,
+    "existingDispatchSafetyCases": 18,
+    "chatCaptchaScheduleRegressionCases": 35,
+    "actualCookieAndAuthForwardingTested": true,
+    "connectionResetNeverRetransmits": true,
+    "forgedWakeAndSyntheticMessageRejected": true,
+    "loggedOutBeforeEventDoesNotSend": true,
+    "durableWriteFailureBlocksPreparedRequests": true,
+    "nativeWindowsTested": false,
+    "realTargetTested": false
+  },
+  "localBenchmark": {
+    "mode": "local authenticated mock; 350 ms simulated Vue render, 90 ms simulated durable reservation; not a live peak-hour benchmark",
+    "rows": [
+      {
+        "mode": "previous-roundtrip",
+        "eventToFirstForwardMs": 96,
+        "observedAt": 1893499200513,
+        "forwardingStartedAt": "2030-01-01T12:00:00.609Z",
+        "reservationMs": 90,
+        "emittedAt": 1893499200161,
+        "emissionToServerMs": 453,
+        "serverReceivedAt": 1893499200614,
+        "renderer": {
+          "startedAt": 1893499200162,
+          "finishedAt": 1893499200512
+        },
+        "maximumUpstreamResponseMs": 50
+      },
+      {
+        "mode": "early-preparation",
+        "eventToFirstForwardMs": 91,
+        "observedAt": 1893499200162,
+        "forwardingStartedAt": "2030-01-01T12:00:00.253Z",
+        "reservationMs": 91,
+        "emittedAt": 1893499200160,
+        "emissionToServerMs": 98,
+        "serverReceivedAt": 1893499200258,
+        "renderer": {
+          "startedAt": 1893499200164,
+          "finishedAt": 1893499200514
+        },
+        "maximumUpstreamResponseMs": 47
+      }
+    ]
+  },
+  "integrity": {
+    "sha256": "1def51446002a557ac5c50756f918c7a65455cd381c483c9352df74043f29c04",
+    "files": 46,
+    "unchangedBaselineFiles": 16,
+    "exactUnchangedSourceAndAdmissionSections": 2,
+    "dispatchOnlyAddsAuthorizationNotification": true,
+    "nativeBudgetGuardAndRequestBodyUnchanged": true,
+    "dependenciesUnchangedExceptApplicationVersion": true
+  },
+  "installer": {
+    "commit": "c70053b4a3a6568e0341af22de6beaab33016aa6",
+    "sha256": "8dbb824cd7bd4a48f910874470ec006714ee30e586f6e6b3b4661771f61468bf",
+    "artifactCommit": "31f1aef8c5b3decfef14188657fef73277f3a7ef",
+    "parserForms": 3,
+    "mockedDownloadPassed": true,
+    "publishedHttpsDownloadPassed": true,
+    "publishedArchiveFilesMatch": 46,
+    "loginRestoredFromSinglePreviousInstall": true,
+    "corruptZipRejected": true,
+    "oldPrivateRuntimeAndLockNotCopied": true,
+    "publicVerification": "PowerShell Linux; Windows setup and application launch skipped"
+  },
+  "investigatedButNotShipped": {
+    "headConnectionWarmup": "Socket reuse not confirmed in local runtime; no extra HTTP warmup shipped."
+  },
+  "limitations": [
+    "Local render/disk delays are simulated; these are not live peak-hour or Windows VPS latency measurements.",
+    "Remote publication delay, network delay and server rate limiting remain separate constraints.",
+    "Request signing still requires the site's native browser module."
+  ]
+}
