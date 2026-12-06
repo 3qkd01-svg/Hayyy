@@ -1,11 +1,11 @@
 param([string]$RepositoryRoot)
 $ErrorActionPreference = 'Stop'
-$installer = Join-Path $RepositoryRoot 'downloads/install-mo5-ketnoi-captcha-1.4.0.ps1'
-$global:M5cMockZip = Join-Path $RepositoryRoot 'dist/mo5trong1-ketnoi-captcha-1.4.0.zip'
+$installer = Join-Path $RepositoryRoot 'downloads/install-mo5-ketnoi-captcha-1.5.0.ps1'
+$global:M5cMockZip = Join-Path $RepositoryRoot 'dist/mo5trong1-ketnoi-captcha-1.5.0.zip'
 $global:M5cLaunches = 0
 function Invoke-WebRequest {
     param($Uri,$OutFile,$TimeoutSec,[switch]$UseBasicParsing)
-    if ($Uri -ne 'https://raw.githubusercontent.com/3qkd01-svg/t-ng-ng-nh-p/196c6545ace46a65224ab98122574b24c5e6ecb0/downloads/mo5trong1-ketnoi-captcha-1.4.0.zip') { throw 'Unexpected URL' }
+    if ($Uri -ne 'https://raw.githubusercontent.com/3qkd01-svg/t-ng-ng-nh-p/31f1aef8c5b3decfef14188657fef73277f3a7ef/downloads/mo5trong1-ketnoi-captcha-1.5.0.zip') { throw 'Unexpected URL' }
     [IO.File]::Copy($global:M5cMockZip,$OutFile)
 }
 function Start-Process {
@@ -22,7 +22,7 @@ foreach ($text in @($source,('& {' + "`n" + $source + "`n}"),($source.Replace("`
 }
 $result = & $installer -DestinationParent $parent -SkipRuntimeSetup -SkipLaunch -SkipRestore
 if ($global:M5cLaunches -ne 0) { throw 'SkipLaunch was ignored' }
-$names = @(Get-Content -Raw -LiteralPath (Join-Path $RepositoryRoot 'downloads/mo5-ketnoi-captcha-1.4.0-files.json') | ConvertFrom-Json)
+$names = @(Get-Content -Raw -LiteralPath (Join-Path $RepositoryRoot 'downloads/mo5-ketnoi-captcha-1.5.0-files.json') | ConvertFrom-Json)
 foreach ($name in $names) {
     $original = Join-Path (Join-Path $RepositoryRoot 'src/mo5trong1-ketnoi-captcha') $name
     $extracted = Join-Path $result.Directory $name
