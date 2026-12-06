@@ -52,7 +52,8 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     session.captcha=createCaptchaGate({page,origin,waitingUrl:target,signal,reportDirectory:join(base,'reports'),
       canAct:()=>!session.active||session.active.navigationRestoreAllowed?.()!==false,
       classifierFactory:()=>classifierFactory({directory:modelDirectory,signal})});
-    console.log('mo5trong1 KET NOI CAPTCHA 1.4.0: Chrome; 400x900; ID that tu chat; toi da 5 API/mot ID/phien.');
+    console.log('mo5trong1 KET NOI CAPTCHA 1.5.0: Chrome; 400x900; ID that tu chat; toi da 5 API/mot ID/phien.');
+    console.log('Nhan tin som: tu bat khi chat da xac nhan; gui sau khi kiem tra ID va luu trang thai.');
     console.log('Khi cho: moi 5 phut vao chat 5 giay roi ve loto48. Dung chu ky tu phut55.');
     console.log('Phut 55 tai lai; phong cho /lottery/48; HH:59:50 vao chat. Theo doi /__verify/check lien tuc.');
     console.log('Mo hinh CAPTCHA chi nap khi gap xac minh; giai phong sau 15 giay khi trang da san sang.');
@@ -87,7 +88,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
       console.log('Da ve phong cho /lottery/48.');startAt=nextSlot(Math.max(startAt,Date.now()));
     }
   }catch(error){if(!signal.aborted){
-    failure=startupDiagnostic(error,{stage,selection:browserChoice});failure.release='1.4.0-ketnoi-captcha';
+    failure=startupDiagnostic(error,{stage,selection:browserChoice});failure.release='1.5.0-ketnoi-captcha';
     if(error.message==='CAPTCHA_OR_APP_NOT_READY'){failure.stage='captcha-check';failure.errorCode='CAPTCHA_OR_APP_NOT_READY';}
     if(session?.captcha)failure.captcha=session.captcha.snapshot();
     if(session?.navigation){failure.siteNavigation=session.navigation.snapshot();if(session.navigation.failed())failure.errorCode='SITE_NAVIGATION_BLOCKED';}

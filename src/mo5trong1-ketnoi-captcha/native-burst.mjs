@@ -1,10 +1,12 @@
 // Runs only inside the user's authenticated page. The site's request instance
 // keeps its own interceptors, cookies, signatures and native XHR adapter.
-export function installNativeBurst({key,origin}){
+export function installNativeBurst({key,origin,wakeKey}){
   if(location.origin!==origin)return false;
   if(window[key])return true;
   let request=null,adapter=null,plan=null,permit=0,inFlight=0,blocked=0,mismatched=0;
   const completed=new Set(),counts=new Map(),selected=new WeakMap();
+  let armed=null,fastFlight=null,socketHook=false;
+  const fastStats={armed:false,candidates:0,joined:0,mismatches:0};
   function probe(){
     if(!request){
       const chunks=window.webpackJsonp;if(!Array.isArray(chunks)||chunks.push===Array.prototype.push)return {supported:false};
@@ -36,10 +38,53 @@ export function installNativeBurst({key,origin}){
     }
     return Reflect.apply(send,this,args);
   };
-  Object.defineProperty(window,key,{value:{
+  function observe(event,socket){
+    if(!armed||fastFlight||Date.now()<armed.startAt||Date.now()>=armed.latestAt||!/^#\/chatRoom(?:$|\?)/.test(location.hash))return;
+    try{
+      if(!event.isTrusted||location.origin!==origin||!armed.socketOrigins.has(new URL(socket.url).origin)||typeof event.data!=='string'||event.data.length>524288)return;
+      const packet=JSON.parse(event.data),data=packet?.data;
+      if(packet?.type!=='chat_red'||!data||typeof data!=='object'||Array.isArray(data))return;
+      if(['limit_deposit','limit_turnover'].some(k=>data[k]!=null&&Number(data[k])!==0))return;
+      const id=String(data.red_id);
+      if(!/^[1-9]\d{0,39}$/.test(id)||typeof data.red_id==='number'&&!Number.isSafeInteger(data.red_id)||armed.known.has(id))return;
+      if(!probe().loggedIn)return;
+      // A no-op binding flushes the browser protocol notification promptly.
+      // It never supplies an ID or authorizes transmission: Node still uses
+      // its independently observed WebSocket frame and durable reservation.
+      if(typeof window[wakeKey]==='function')void window[wakeKey]().catch(()=>{});
+      const flight={epoch:armed.epoch,id,task:null};fastFlight=flight;fastStats.candidates++;
+      flight.task=api.dispatch({epoch:armed.epoch,ids:[id],startAt:armed.startAt,latestAt:armed.latestAt,redIdType:typeof data.red_id});
+      void flight.task.catch(()=>{});
+    }catch{}
+  }
+  try{
+    const Native=window.WebSocket;
+    const Wrapped=new Proxy(Native,{construct(target,args,newTarget){
+      const socket=Reflect.construct(target,args,newTarget);
+      socket.addEventListener('message',event=>observe(event,socket),{capture:true});return socket;
+    }});
+    window.WebSocket=Wrapped;socketHook=window.WebSocket===Wrapped;
+  }catch{}
+  const api={
     probe,
-    snapshot:()=>({counts:Object.fromEntries(counts),blocked,mismatched,inFlight}),
+    snapshot:()=>({counts:Object.fromEntries(counts),blocked,mismatched,inFlight,fastPath:{...fastStats}}),
+    armFastWindow({epoch,startAt,latestAt,knownIds=[],socketOrigins=[]}){
+      if(!socketHook||!probe().loggedIn||!Number.isSafeInteger(startAt)||!Number.isSafeInteger(latestAt)||latestAt<=startAt||
+        Date.now()>=latestAt||typeof epoch!=='string'||!Array.isArray(knownIds)||knownIds.length>50000||!Array.isArray(socketOrigins)||!socketOrigins.length)return {armed:false};
+      if(armed?.epoch===epoch)return {armed:true};
+      if(inFlight)return {armed:false};
+      fastFlight=null;armed={epoch,startAt,latestAt,known:new Set(knownIds.map(String)),socketOrigins:new Set(socketOrigins)};
+      fastStats.armed=true;return {armed:true};
+    },
+    disarmFastWindow(){armed=null;fastStats.armed=false;},
     async dispatch({epoch,ids,startAt,latestAt,redIdType}){
+      if(fastFlight?.epoch===epoch&&fastFlight.task){
+        if(ids?.length===1&&fastFlight.id===ids[0]){fastStats.joined++;return fastFlight.task;}
+        // A different packet order can select another ID in Node. The Node
+        // gate rejects the provisional ID before any upstream transmission.
+        // Wait for those rejected XHRs, then use the normal validated path.
+        fastStats.mismatches++;await fastFlight.task.catch(()=>{});fastFlight=null;completed.delete(epoch);
+      }
       const status=probe();
       if(!status.supported||!status.loggedIn||location.origin!==origin)return {state:'unavailable',reason:status.supported?'login-required':'native-module-changed'};
       if(inFlight||completed.has(epoch)||!Array.isArray(ids)||ids.length!==1||new Set(ids).size!==ids.length||
@@ -58,6 +103,7 @@ export function installNativeBurst({key,origin}){
       })));
       plan=null;return {state:'finished',results,counts:Object.fromEntries(counts),blocked,mismatched};
     }
-  }});
+  };
+  Object.defineProperty(window,key,{value:api});
   return true;
 }

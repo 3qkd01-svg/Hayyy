@@ -10,16 +10,20 @@ export async function installBrowserPolicy(context,page,session){
   const claim=req=>/\/chat\/grabred\/?$/i.test(new URL(req.url()).pathname);
   const skip=req=>req.method()==='GET'&&new URL(req.url()).pathname==='/favicon.ico'||isTracker(req)||shouldSkipMedia(req);
   async function transmit(request,headers,fulfill,fail){
-    if(!session.active?.allow(request))return fail('BlockedByClient');
+    const owner=session.active;
+    const authorized=owner?.authorize?await owner.authorize(request):owner?.allow(request);
+    if(!authorized||session.active!==owner)return fail('BlockedByClient');
     let response;
     try{
       const url=new URL(request.url());
       if(url.origin!==session.origin||request.method()!=='POST'||request.frame()!==page.mainFrame())return fail('BlockedByClient');
       const body=request.postData();if(typeof body!=='string'||Buffer.byteLength(body)>1048576)return fail('BlockedByClient');
       stats.forwarded++;
+      const startedAt=Date.now(),startedMono=performance.now(),id=String(JSON.parse(body).red_id);
       session.active?.forwarded?.({redId:String(JSON.parse(body).red_id),at:Date.now()});
       response=await context.request.fetch(url.href,{method:'POST',headers,data:Buffer.from(body),
         maxRetries:0,maxRedirects:0,failOnStatusCode:false,timeout:60000});
+      owner.transportResponse?.({redId:id,startedAt,receivedAt:Date.now(),responseMs:Math.round(performance.now()-startedMono),httpStatus:response.status()});
       if(response.status()>=300&&response.status()<400){stats.blockedRedirects++;return await fail('BlockedByClient');}
       const data=await response.body();
       // APIRequestContext returns decoded bytes. Remove hop-by-hop/compression

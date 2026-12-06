@@ -1,6 +1,26 @@
-MO5TRONG1 KETNOI CAPTCHA 1.4.0
+MO5TRONG1 KETNOI CAPTCHA 1.5.0
 
 Ban rieng duoc tach tu ketnoi 1.1.2; giu ban cu de doi chieu.
+
+TOI UU DUONG GUI 1.5.0
+- Khi chat da xac nhan, nghe tin WebSocket that trong cua so phien de
+  chuan bi yeu cau bang ma goc cua trang truoc dot dung giao dien.
+- Mot thong bao cuc bo khong mang ID giup trinh duyet chuyen su kien
+  WebSocket sang Node som. No khong tu cap quyen gui lenh.
+- Yeu cau duoc giu tai bo chan cua chuong trinh; chi chuyen toi may chu
+  sau khi Node doc khung WebSocket that, kiem tra dung ID va luu thanh
+  cong trang thai phien. Loi luu, sai ID, het gio hay dung chuong trinh
+  thi khong chuyen yeu cau dang giu. Khong doan hay tu tang ID.
+- Van toi da 5 yeu cau cho 1 ID that/phien; khong them luot lap.
+- Neu co che nhan som khong ap dung duoc, tu dung duong gui cu.
+- Khong sua WebSocket.send/heartbeat hay chan cac goi dieu khien.
+- Da thu mo phong Vue ban 350 ms va buoc luu 90 ms: tu luc phat tin
+  den khi may chu mo phong nhan yeu cau khoang 453 -> 98 ms trong
+  phep do da luu. Day khong phai ket qua do tren Windows VPS/gio cao diem.
+- Cach lam nong HTTP bang HEAD da duoc thu rieng nhung chua xac nhan
+  duoc tai su dung ket noi trong moi truong thu; khong dua vao ban nay.
+- Loi 1049 van la gioi han tan suat cua may chu; khong duoc go bo
+  bang viec tang toc CPU, GUI hay co che nhan som nay.
 
 CAI VA CHAY
 - Can Windows x64, Google Chrome va Visual C++ Runtime x64.
@@ -146,6 +166,14 @@ BAO CAO
   cua Chrome. Heap JavaScript KHONG phai tong RAM cua Chrome.
   Chi lay mau gan phien; tranh moc phat +/-2 giay va luc dang cho Mo.
   Chu ky idleRouteCycle ghi them ly do moi lan bi hoan.
+  fastPreparation: co bat/arm duoc, so goi chuan bi va so lan dung lai.
+  transportTimings: moc bat dau goi HTTP tai Node va luc nhan du phan
+  hoi. Day khong phai do goi tin tren day mang hay moc may chu nhan.
+  requests[].sentAt la quan sat XHR trong trinh duyet; co the som hon
+  buoc Node xac minh trong che do chuan bi truoc. Khong nham voi
+  api.forwardingStartedAt/transportTimings. Noi dung cookie/header khong luu.
+  Ma 1049 duoc ghi la rate-limited ke ca khi phan hoi khong co thong bao;
+  mot yeu cau khac bi chan chuyen huong khong che khuat ket qua nay.
 - reports/vision-startup.json: bo nhan dang va trang thai luc khoi dong.
 - reports/runtime-check.json: phep thu Native trong tien trinh con.
 - reports/startup-error.json: loi khoi dong rut gon.

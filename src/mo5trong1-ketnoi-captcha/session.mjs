@@ -70,6 +70,7 @@ export async function createSession(context,page,origin,{targetUrl,guardOptions=
   session.bootstrapBusy=()=>bootstrap.recoveryBlocked()||!!session.captcha?.busy();
   session.browserPolicy=await installBrowserPolicy(context,page,session);
   session.burstKey='__mo5_'+randomUUID().replaceAll('-','');
+  await context.exposeBinding(session.burstKey+'_wake',()=>{});
   session.takeEvidence=data=>{
     const value=envelope;envelope=null;
     if(!new URL(page.url()).hash.startsWith('#/chatRoom')||session.captcha&&!session.captcha.safe())return null;
@@ -77,26 +78,29 @@ export async function createSession(context,page,origin,{targetUrl,guardOptions=
     return {receivedAt:value.receivedAt,socketOrigin:value.socketOrigin,source:'live-chat-websocket',serverAt:value.serverAt,
       serverPrecisionMs:value.serverPrecisionMs,packetTimeMeaning:'chat-message-time-unverified'};
   };
-  await context.addInitScript(installNativeBurst,{key:session.burstKey,origin});
+  await context.addInitScript(installNativeBurst,{key:session.burstKey,origin,wakeKey:session.burstKey+'_wake'});
   return session;
 }
 
 export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_LEAD_MS,pollMs=250,
   knownIds=new Set(),reserve=async()=>true,cancelled=()=>false,initialWarmup=false,
-  reloadLeadMs=RELOAD_LEAD_MS,recoveryGraceMs=3000,recoveryCooldownMs=15000,idleCycleOptions={},log=console.log}={}){
+  reloadLeadMs=RELOAD_LEAD_MS,recoveryGraceMs=3000,recoveryCooldownMs=15000,idleCycleOptions={},fastPreparation=true,log=console.log}={}){
   checkSlot(startAt);
   const {page,context,origin,burstKey}=session,records=new Map();
   const transportBefore={...session.browserPolicy.stats};
   const socketsBefore={...session.socketStats},loop=createLoopMeasurement(startAt-leadMs-5000);
   let selected=false,finished=false,dispatching=false,admitted=0,recovery,peak,timer,setup,burstTask;
   let resolve;const completion=new Promise(r=>{resolve=r;});
-  const report={version:1,build:'mo5trong1',release:'1.4.0-ketnoi-captcha',startedAt:new Date().toISOString(),
+  let releaseAuthorization;const authorizationReady=new Promise(r=>{releaseAuthorization=r;});
+  const earlyRequests=new Map();
+  const report={version:1,build:'mo5trong1',release:'1.5.0-ketnoi-captcha',startedAt:new Date().toISOString(),
     window:{startAt,endAt,enterChatAt:startAt-leadMs},observation:null,
     idValidation:{source:'live-chat-websocket',sourceVerified:false,observedId:null,checkedBeforeSend:true,matchingRequests:0,blockedMismatches:0,allSentIdsMatch:null},
     api:{ids:[],perId:5,maximum:5,state:'waiting-event',forwardedCount:0,forwardingStartedAt:null,eventToFirstForwardMs:null},requests:[],navigation:[],
     rateLimit:{detected:false,until:null},ignoredEvents:{noLiveFrame:0,invalidId:0,knownId:0,ineligible:0},
+    fastPreparation:{enabled:fastPreparation,armed:false},transportTimingScope:'Node HTTP API call and response; not packet capture',transportTimings:[],
     blockedClaims:0,outcome:'not-attempted',endReason:null,cpuBoost:session.cpuBoost?.reportFor(startAt)??{enabled:false}};
-  const stop=reason=>{if(!finished){finished=true;report.endReason=reason;recovery?.stop();resolve();}};
+  const stop=reason=>{if(!finished){finished=true;releaseAuthorization(false);report.endReason=reason;recovery?.stop();resolve();}};
   const stopped=()=>finished||cancelled()||page.isClosed()||session.navigation.failed();
   const resources=createResourceMeasurement(session,{startAt,endAt,cancelled:()=>cancelled()||page.isClosed()});
   const mark=step=>{report.navigation.push({step,at:new Date().toISOString()});log(step);};
@@ -117,6 +121,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     if(!reserved){report.api.state='already-reserved';stop('round-or-id-already-dispatched');return;}
     if(stopped()||Date.now()>=endAt){report.api.state='expired-before-dispatch';stop('window-ended');return;}
     knownIds.add(id);dispatching=true;report.api.state='dispatching';report.api.startedAt=new Date().toISOString();
+    releaseAuthorization(true);
     log('ID DA KIEM TRA '+id+': gui dong thoi toi da 5 API.');
     const result=await within(page.evaluate(({key,plan})=>window[key]?.dispatch(plan)??{state:'unavailable',reason:'guard-not-installed'},
       {key:burstKey,plan:{epoch:origin+':'+startAt,ids:[id],startAt,latestAt:endAt,redIdType:typeof data.red_id}}),65000,
@@ -131,8 +136,22 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     navigationRestoreAllowed:()=>!selected&&!dispatching&&!finished,
     forwarded(event){
       if(event.redId!==report.observation?.redId)return;
+      for(const [request,value]of earlyRequests)if(value.id===event.redId){earlyRequests.delete(request);recordRequest(request,value);}
       report.api.forwardedCount++;
       if(!report.api.forwardingStartedAt){report.api.forwardingStartedAt=new Date(event.at).toISOString();report.api.eventToFirstForwardMs=event.at-report.observation.observedAt;}
+    },
+    transportResponse(value){if(value.redId===report.observation?.redId&&report.transportTimings.length<5)report.transportTimings.push({...value,eventToForwardMs:value.startedAt-report.observation.observedAt});},
+    async authorize(request){
+      if(!dispatching){
+        if(!report.fastPreparation.armed||stopped()||Date.now()<startAt||Date.now()>=endAt)return false;
+        try{
+          if(request.method()!=='POST'||new URL(request.url()).origin!==origin||request.frame()!==page.mainFrame()||Buffer.byteLength(request.postData()||'')>1048576)return false;
+          redId(JSON.parse(request.postData()||'{}').red_id);
+        }catch{return false;}
+        if(!await authorizationReady)return false;
+      }
+      if(stopped()||session.captcha&&!session.captcha.safe())return false;
+      return active.allow(request);
     },
     health(event){if(event.category==='rate-limit'){limit();if(!selected)stop('rate-limited-before-event');}},
     allow(request){
@@ -160,14 +179,23 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     }
   };
   const isClaim=req=>req.method()==='POST'&&/\/chat\/grabred\/?$/i.test(new URL(req.url()).pathname)&&new URL(req.url()).origin===origin;
-  const onRequest=request=>{
-    if(!dispatching||!isClaim(request)||records.size>=5)return;
+  function recordRequest(request,value={at:Date.now(),mono:performance.now()}){
+    if(records.has(request)||records.size>=5)return;
     let id;try{id=redId(JSON.parse(request.postData()||'{}').red_id);}catch{return;}
-    if(id!==report.observation.redId)return;
-    let settle;const done=new Promise(r=>{settle=r;}),mono=performance.now();
-    const item={number:records.size+1,redId:id,sentAt:new Date().toISOString(),eventToRequestMs:Date.now()-report.observation.observedAt,
+    if(id!==report.observation?.redId)return;
+    let settle;const done=new Promise(r=>{settle=r;}),mono=value.mono;
+    const item={number:records.size+1,redId:id,sentAt:new Date(value.at).toISOString(),eventToRequestMs:value.at-report.observation.observedAt,
+      timingScope:'browser-XHR-observation; upstream API call timings are in transportTimings',
       httpStatus:null,applicationCode:null,applicationMessage:null,responseMs:null,finishedMs:null,state:'pending',bodyState:'pending'};
     report.idValidation.matchingRequests++;records.set(request,{item,mono,done,settle});report.requests.push(item);
+  }
+  const onRequest=request=>{
+    if(!isClaim(request)||records.size>=5)return;
+    if(!dispatching){
+      if(report.fastPreparation.armed&&earlyRequests.size<10){try{earlyRequests.set(request,{id:redId(JSON.parse(request.postData()||'{}').red_id),at:Date.now(),mono:performance.now()});}catch{}}
+      return;
+    }
+    recordRequest(request);
   };
   const onResponse=response=>{const rec=records.get(response.request());if(!rec)return;
     rec.item.httpStatus=response.status();rec.item.responseMs=Math.round(performance.now()-rec.mono);
@@ -176,7 +204,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
   const onFinished=request=>{const rec=records.get(request);if(!rec)return;
     rec.item.state='finished';rec.item.finishedMs=Math.round(performance.now()-rec.mono);
     rec.bodyTask=(async()=>{try{const response=await request.response();if(Number(response.headers()['content-length']||0)>524288)return {bodyState:'too-large'};
-      const result=readBusinessResult(await response.body());if(result.noticeCategory==='rate-limit')limit();return result;
+      const result=readBusinessResult(await response.body());if(result.noticeCategory==='rate-limit'||result.applicationCode===1049)limit();return result;
     }catch{return {bodyState:'unavailable'};}})();rec.settle();
   };
   const onFailed=request=>{const rec=records.get(request);if(!rec)return;rec.item.state='failed';rec.item.bodyState='no-response';
@@ -190,7 +218,11 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
       canRecover:()=>!stopped()&&!selected&&!session.healthy()&&!session.bootstrapBusy(),
       ready:async connected=>{
         if(!connected||stopped())return false;
-        const status=await within(page.evaluate(key=>window[key]?.probe()??{supported:false},burstKey).catch(()=>({supported:false})),1500,{supported:false});
+        const status=await within(page.evaluate(({key,fast,plan})=>{
+          const api=window[key],status=api?.probe()??{supported:false};
+          return {...status,fastArmed:fast&&status.supported&&status.loggedIn?api.armFastWindow?.(plan)?.armed===true:false};
+        },{key:burstKey,fast:fastPreparation,plan:{epoch:origin+':'+startAt,startAt,latestAt:endAt,knownIds:[...knownIds],socketOrigins:[...session.socketOrigins]}}).catch(()=>({supported:false})),1500,{supported:false});
+        report.fastPreparation.armed=status.fastArmed===true;
         if(status.supported&&status.loggedIn&&session.healthy()){mark('chat-and-api-ready');return true;}return false;
       },recover:async()=>{
         if(stopped()||selected)return;mark('recovery-reload-requested');session.liveSockets.clear();session.lastFrame=0;
@@ -228,6 +260,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     report.successfulIds=[...new Set(successes.map(r=>r.redId))];report.admittedCount=admitted;
     report.idValidation.allSentIdsMatch=report.requests.length?report.requests.every(r=>r.redId===report.observation?.redId)&&!report.idValidation.blockedMismatches:null;
     report.api.sendSpreadMs=report.requests.length?Math.max(...report.requests.map(r=>Date.parse(r.sentAt)))-Math.min(...report.requests.map(r=>Date.parse(r.sentAt))):null;
+    report.fastPreparation.snapshot=await within(page.evaluate(key=>window[key]?.snapshot()?.fastPath??null,burstKey).catch(()=>null),1000,null);
     report.recovery=recovery.snapshot();report.media={skipped:session.skippedMedia};report.finishedAt=new Date().toISOString();
     report.siteNavigation=session.navigation.snapshot();
     report.captcha=session.captcha?.snapshot(startAt-reloadLeadMs-1000)??null;
@@ -240,10 +273,10 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     report.resources=await resources.finish();
     report.transport={...session.browserPolicy.stats};
     for(const name of ['forwarded','failed','blockedRedirects'])report.transport[name]-=transportBefore[name];
-    if(!successes.length&&report.transport.blockedRedirects){report.outcome='redirect-blocked';report.endReason='api-redirect-blocked';}
+    if(!successes.length&&report.transport.blockedRedirects&&!report.rateLimit.detected){report.outcome='redirect-blocked';report.endReason='api-redirect-blocked';}
     return JSON.parse(JSON.stringify(report));
   }finally{
-    clearInterval(timer);finished=true;resources.stop();idle.stop();recovery?.stop();reload.stop();warmup.stop();loop.finish();if(session.active===active)session.active=null;
+    clearInterval(timer);finished=true;releaseAuthorization(false);resources.stop();idle.stop();recovery?.stop();reload.stop();warmup.stop();loop.finish();if(session.active===active)session.active=null;
     for(const [name,fn]of [['request',onRequest],['response',onResponse],['requestfinished',onFinished],['requestfailed',onFailed]])context.off(name,fn);
     if(peak)await peak.finish().catch(()=>{});void setup;
   }

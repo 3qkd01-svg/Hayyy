@@ -1,0 +1,35 @@
+{
+  "mode": "local authenticated mock; 350 ms simulated Vue render, 90 ms simulated durable reservation; not a live peak-hour benchmark",
+  "rows": [
+    {
+      "mode": "previous-roundtrip",
+      "eventToFirstForwardMs": 96,
+      "observedAt": 1893499200513,
+      "forwardingStartedAt": "2030-01-01T12:00:00.609Z",
+      "reservationMs": 90,
+      "emittedAt": 1893499200161,
+      "emissionToServerMs": 453,
+      "serverReceivedAt": 1893499200614,
+      "renderer": {
+        "startedAt": 1893499200162,
+        "finishedAt": 1893499200512
+      },
+      "maximumUpstreamResponseMs": 50
+    },
+    {
+      "mode": "early-preparation",
+      "eventToFirstForwardMs": 91,
+      "observedAt": 1893499200162,
+      "forwardingStartedAt": "2030-01-01T12:00:00.253Z",
+      "reservationMs": 91,
+      "emittedAt": 1893499200160,
+      "emissionToServerMs": 98,
+      "serverReceivedAt": 1893499200258,
+      "renderer": {
+        "startedAt": 1893499200164,
+        "finishedAt": 1893499200514
+      },
+      "maximumUpstreamResponseMs": 47
+    }
+  ]
+}
