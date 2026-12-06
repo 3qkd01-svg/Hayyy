@@ -1,0 +1,103 @@
+{
+  "release": "1.3.0-ketnoi-captcha",
+  "baseline": "mo5trong1-ketnoi1.1.2",
+  "tests": {
+    "uniqueLocalJavaScriptTestsPassed": 38,
+    "failed": 0,
+    "realTargetTested": false,
+    "nativeWindowsTested": false,
+    "realModelsBrowserWasm": {
+      "base": true,
+      "refiner": true,
+      "platform": "Linux Chromium",
+      "fixture": "six identical canvas-generated synthetic PNGs",
+      "meaning": "execution compatibility only, not live CAPTCHA accuracy",
+      "elapsedMs": 47832
+    },
+    "coverage": [
+      "automatic runtime recovery",
+      "native DLL failure fallback",
+      "same challenge reprocessed after native inference failure",
+      "uncertain images use F5",
+      "partial automatic selections recover",
+      "six decoded images required",
+      "load before restoring mobile route",
+      "multiple later CAPTCHA episodes",
+      "Retry-After respected",
+      "manual selection preserved",
+      "stop cancels retries",
+      "scheduled refresh cancels old inference",
+      "five-request ID budget unchanged"
+    ]
+  },
+  "captcha": {
+    "continuous": true,
+    "maximumChallengeReloads": null,
+    "confirmationsPerChallenge": 1,
+    "retryDelayMs": 5000,
+    "modelRecoveryDelayMs": 5000,
+    "defaultBackend": "native-cpu with isolated browser-wasm fallback",
+    "nativeProbeInChildProcess": true,
+    "noFalseRecognizingWithoutModel": true,
+    "webAssemblyLocalAssetsOnly": true,
+    "modelContextContainsLoginCookies": false,
+    "initializationTimeoutMs": 180000,
+    "inferenceTimeoutMs": 180000,
+    "respectsRetryAfter": true,
+    "requireSixDecodedImages": true,
+    "refreshMode": "f5-for-get-document-fresh-get-for-post",
+    "waitForDocumentLoad": true,
+    "postVerificationFlow": [
+      "mobile-chat",
+      "home",
+      "confirmed-login",
+      "lottery48"
+    ]
+  },
+  "schedule": {
+    "timezone": "Asia/Ho_Chi_Minh",
+    "hours": [
+      11,
+      13,
+      15,
+      17,
+      19,
+      21
+    ],
+    "reloadLeadMs": 300000,
+    "chatLeadMs": 10000,
+    "waitingHash": "#/lottery/48"
+  },
+  "integrity": {
+    "sha256": "eba6bcdf84dd2cfbb4bb9b55581f2c427ab30c54593abb186f0fccc2ad22d05a",
+    "files": 43,
+    "unchangedBaselineFiles": 19,
+    "unchangedClaimSections": 3,
+    "nativeEngineCopiedWithoutChanges": true,
+    "selectionAndRefinementPoliciesUnchanged": true
+  },
+  "installer": {
+    "commit": "abbb0b2c5492fe67246360ca1786843b9e23fd6a",
+    "sha256": "8929ed099a6d8d2f05e5689d26a20f971f2d5cba0ef36c48540a33e6b80851b4",
+    "artifactCommit": "7f792de9158d6183c62c11953a0278daf16b3954",
+    "parserForms": 3,
+    "mockedDownloadPassed": true,
+    "publishedHttpsDownloadPassed": true,
+    "publishedArchiveFilesMatch": 43,
+    "corruptZipRejected": true,
+    "loginRestoredFromSinglePriorInstall": true,
+    "oldLockAndPrivateNodeNotCopied": true,
+    "runtimeSetupFailureBlocksLaunch": true,
+    "publicDownloadVerificationPlatform": "PowerShell on Linux; Windows setup and launch skipped"
+  },
+  "prerequisites": {
+    "nodeVersion": "22.21.1",
+    "visualCppProvisioningMockTestPassed": true,
+    "sharedRuntimeAndNpmChecksRetained": true
+  },
+  "limitations": [
+    "Model availability and CPU/RAM can delay recovery.",
+    "Five seconds is the retry pause, excluding inference and navigation time.",
+    "No live CAPTCHA success rate or Windows VPS performance measured."
+  ]
+}
