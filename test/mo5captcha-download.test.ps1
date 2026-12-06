@@ -1,11 +1,11 @@
 param([string]$RepositoryRoot)
 $ErrorActionPreference = 'Stop'
-$installer = Join-Path $RepositoryRoot 'downloads/install-mo5-ketnoi-captcha-1.2.5.ps1'
-$global:M5cMockZip = Join-Path $RepositoryRoot 'dist/mo5trong1-ketnoi-captcha-1.2.5.zip'
+$installer = Join-Path $RepositoryRoot 'downloads/install-mo5-ketnoi-captcha-1.3.0.ps1'
+$global:M5cMockZip = Join-Path $RepositoryRoot 'dist/mo5trong1-ketnoi-captcha-1.3.0.zip'
 $global:M5cLaunches = 0
 function Invoke-WebRequest {
     param($Uri,$OutFile,$TimeoutSec,[switch]$UseBasicParsing)
-    if ($Uri -ne 'https://raw.githubusercontent.com/3qkd01-svg/t-ng-ng-nh-p/6f8e41d236605fa406db3b15bd0163e68b02da63/downloads/mo5trong1-ketnoi-captcha-1.2.5.zip') { throw 'Unexpected URL' }
+    if ($Uri -ne 'https://raw.githubusercontent.com/3qkd01-svg/t-ng-ng-nh-p/7f792de9158d6183c62c11953a0278daf16b3954/downloads/mo5trong1-ketnoi-captcha-1.3.0.zip') { throw 'Unexpected URL' }
     [IO.File]::Copy($global:M5cMockZip,$OutFile)
 }
 function Start-Process {
@@ -22,13 +22,13 @@ foreach ($text in @($source,('& {' + "`n" + $source + "`n}"),($source.Replace("`
 }
 $result = & $installer -DestinationParent $parent -SkipRuntimeSetup -SkipLaunch -SkipRestore
 if ($global:M5cLaunches -ne 0) { throw 'SkipLaunch was ignored' }
-$names = @(Get-Content -Raw -LiteralPath (Join-Path $RepositoryRoot 'downloads/mo5-ketnoi-captcha-1.2.5-files.json') | ConvertFrom-Json)
+$names = @(Get-Content -Raw -LiteralPath (Join-Path $RepositoryRoot 'downloads/mo5-ketnoi-captcha-1.3.0-files.json') | ConvertFrom-Json)
 foreach ($name in $names) {
     $original = Join-Path (Join-Path $RepositoryRoot 'src/mo5trong1-ketnoi-captcha') $name
     $extracted = Join-Path $result.Directory $name
     if ((Get-FileHash -LiteralPath $original).Hash -ne (Get-FileHash -LiteralPath $extracted).Hash) { throw ('Extracted bytes differ: ' + $name) }
 }
-if ((Get-ChildItem -LiteralPath $result.Directory -File -Force -Recurse).Count -ne 40) { throw 'Wrong file count' }
+if ((Get-ChildItem -LiteralPath $result.Directory -File -Force -Recurse).Count -ne 43) { throw 'Wrong file count' }
 $launched = & $installer -DestinationParent $parent -SkipRuntimeSetup
 if ($global:M5cLaunches -ne 1) { throw 'Expected one launcher' }
 $runtimeFailureBlocked=$false
