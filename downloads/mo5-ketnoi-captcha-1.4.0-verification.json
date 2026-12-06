@@ -1,0 +1,97 @@
+{
+  "release": "1.4.0-ketnoi-captcha",
+  "baseRelease": "1.3.1-ketnoi-captcha",
+  "display": {
+    "verifiedVuexStoreOnly": true,
+    "receiptMode": "hidden-before-store",
+    "ordinaryAndMinigameDisplayRowsFiltered": true,
+    "maximumRetainedRows": 80,
+    "nativeOldestCursorPreserved": true,
+    "envelopeNotificationAndControlStatePreserved": true,
+    "websocketNotModified": true,
+    "reportsUnsupportedProfile": true
+  },
+  "modelMemory": {
+    "loadPolicy": "on-demand",
+    "idleDisposeMsAfterApplicationReady": 15000,
+    "laterChallengesReloadModel": true,
+    "recognitionCodeAndSelectionPoliciesUnchanged": true
+  },
+  "quickEdit": {
+    "currentConsoleOnly": true,
+    "registryNotChanged": true,
+    "flagsMockTestPassed": true,
+    "ctrlCModePreserved": true,
+    "nativeWindowsTested": false,
+    "existingSelectionRequiresEsc": true
+  },
+  "resources": {
+    "nodeRssAndHeap": true,
+    "hostFreeAndTotal": true,
+    "browserJavaScriptHeapAndDomNodes": true,
+    "browserHeapIsNotTotalChromeMemory": true,
+    "sampleIntervalMs": 5000,
+    "maximumStored": 24,
+    "skipPublicationInstantAndOutstandingOpeningRequests": true
+  },
+  "tests": {
+    "targetedJavaScriptCasesPassed": 35,
+    "failed": 0,
+    "includesModelIdleReleaseAndLaterReload": true,
+    "actualLocalVueBrowserBurst": true,
+    "quickEditPowerShellMockTestPassed": true,
+    "nativeWindowsTested": false,
+    "realTargetTested": false
+  },
+  "localBenchmark": {
+    "messages": 2400,
+    "retainedHeapAfterExplicitTestGc": true,
+    "productionForcesGc": false,
+    "rows": [
+      {
+        "mode": "previous-batching",
+        "updates": 17,
+        "addedNodes": 1504,
+        "scrolls": 17,
+        "notified": 2,
+        "maximumEnvelopeProcessingMs": 15.9
+      },
+      {
+        "mode": "drop-receipts",
+        "updates": 2,
+        "addedNodes": 2,
+        "scrolls": 2,
+        "notified": 2,
+        "maximumEnvelopeProcessingMs": 1.3
+      }
+    ],
+    "meaning": "Local rendering comparison; not Windows VPS or peak-hour network performance."
+  },
+  "integrity": {
+    "sha256": "0f185036d83e590abfacab9b95021b460bb3ee7f897d508af409f5e13356dc79",
+    "files": 46,
+    "unchangedBaselineFiles": 18,
+    "unchangedClaimSections": 3,
+    "inferenceAndCaptchaSelectionAlgorithmsUnchanged": true,
+    "dependencyLockUnchangedExceptApplicationVersion": true
+  },
+  "installer": {
+    "commit": "f18fa151d07ce6bbe3278b5bae5b4fc35a301dc9",
+    "sha256": "5563f8f3c88b06a23fdfa74fda8cb6583d5e3fa3240c21aa3fe670e25e5dc25f",
+    "artifactCommit": "196c6545ace46a65224ab98122574b24c5e6ecb0",
+    "parserForms": 3,
+    "mockedDownloadPassed": true,
+    "publishedHttpsDownloadPassed": true,
+    "publishedArchiveFilesMatch": 46,
+    "loginRestoredFromOnePriorInstall": true,
+    "corruptZipRejected": true,
+    "oldPrivateRuntimeAndLockNotCopied": true,
+    "publicVerification": "PowerShell Linux; Windows setup and application launch skipped"
+  },
+  "limitations": [
+    "Screenshot Select mode can pause console output; it does not alone prove the cause of every freeze.",
+    "First verification may take longer because the recognition model is loaded only when needed.",
+    "Unknown page profiles use native handlers rather than guessed hooks.",
+    "No claim that these changes remove server rate limiting, network delay or every browser hang."
+  ]
+}
