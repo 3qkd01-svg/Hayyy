@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MO5 Panel</title><link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
+<body><div class="shell">
+<aside><div class="brand"><span class="mark">M</span><div>MO5<span class="brand-sub">BẢNG ĐIỀU KHIỂN</span></div></div><div class="nav active">Tổng quan</div><p class="side-note">Quản lý đăng nhập<br>Lịch phòng chat<br>Theo dõi số dư</p><div class="version">Phiên bản 0.1.0<br>Chrome · Windows</div></aside>
+<main><header><div><p class="eyebrow">KHÔNG GIAN LÀM VIỆC</p><h1>Theo dõi phiên của bạn</h1></div><div class="clock"><span id="clock">—</span><small>Giờ Hà Nội · UTC+7</small></div></header>
+<div id="notice" role="status" class="notice hidden"></div>
+<section class="stats" aria-label="Trạng thái">
+ <article class="stat"><span>Trạng thái</span><strong id="phase">Đang tải…</strong><small id="message">Kết nối bảng điều khiển</small></article>
+ <article class="stat money"><span>Số dư trên trang</span><strong id="balance">Chưa đọc được</strong><small id="balanceAt">Hiển thị khi trang đã đăng nhập</small></article>
+ <article class="stat"><span>Phiên tiếp theo</span><strong id="next">—</strong><small id="chatAt">Chưa bắt đầu lịch</small></article>
+</section>
+<div class="columns"><form id="settings" class="card">
+ <div class="card-heading"><div><h2>Tài khoản &amp; đường dẫn</h2><p>Chọn cấu hình trước khi bắt đầu</p></div><span class="tag">Cấu hình</span></div>
+ <fieldset id="fields"><div class="pair">
+  <label>Tài khoản<input id="username" autocomplete="username" placeholder="Tên đăng nhập"></label>
+  <label>Mật khẩu<div class="password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu"><button id="showPassword" type="button" class="reveal" aria-label="Hiện mật khẩu">Hiện</button></div></label>
+ </div>
+ <label class="check"><input id="remember" type="checkbox">Ghi nhớ mật khẩu trên tài khoản Windows này</label>
+ <label>Danh sách link HTTPS<textarea id="links" rows="5" spellcheck="false" placeholder="Mỗi hàng một link HTTPS"></textarea></label>
+ <label>Link sử dụng<select id="selected"></select></label>
+ <p class="hint">Chọn một link trước khi chạy. Cần dừng lịch để đổi link.</p>
+ <hr><h2>Lịch hoạt động</h2><div id="hours" class="hours" aria-label="Các phiên theo giờ Hà Nội"></div>
+ <label class="check"><input id="openAt55" type="checkbox">Đến phút 55 mới mở tab trang đích và đăng nhập</label>
+ <div class="pair align"><label>Vào phòng chat lúc<div class="time-entry"><span>HH:59:</span><input id="chatSecond" type="number" min="0" max="59" value="55" aria-label="Giây vào phòng chat"></div></label><p class="hint">Tab trang đích mở riêng, khung 400 × 900.</p></div>
+ <label class="check"><input id="lightChat" type="checkbox">Giảm hiển thị tin thường và thông báo người nhận</label>
+ <p class="hint">Giữ kết nối nhận tin. Chỉ lọc khi nhận diện được phiên bản giao diện tương thích.</p>
+ </fieldset>
+ <div class="actions"><button class="secondary" id="save" type="submit">Lưu cấu hình</button><button class="primary" id="start" type="button">Bắt đầu lịch</button><button class="danger hidden" id="stop" type="button">Dừng lịch</button></div>
+</form>
+<div class="right">
+ <section class="card"><div class="card-heading"><h2>Trang đang theo dõi</h2><span id="loginBadge" class="tag">Chưa mở tab</span></div>
+ <dl><div><dt>Tên miền</dt><dd id="origin">—</dd></div><div><dt>Mở tab</dt><dd id="openAt">—</dd></div><div><dt>Kết nối chat</dt><dd id="ws">Chưa kết nối</dd></div><div><dt>Giảm hiển thị</dt><dd id="lightState">Chưa chạy</dd></div></dl>
+ <div class="vertical-actions"><button id="focus" class="secondary" type="button">Hiện trang để thao tác / xác minh</button><button id="resume" class="secondary" type="button">Kiểm tra lại sau xác minh</button><button id="refreshBalance" class="secondary" type="button">Cập nhật số dư</button></div>
+ <p class="hint">Khi trang yêu cầu CAPTCHA/OTP, hoàn tất trực tiếp trên Chrome. Thao tác nhận hồng bao thực hiện trên trang; bảng điều khiển không gửi lệnh mở lặp.</p></section>
+ <section class="card logs-card"><div class="card-heading"><h2>Nhật ký hoạt động</h2><label class="check compact"><input id="pauseLogs" type="checkbox">Tạm ngừng cập nhật</label></div><ol id="logs" class="logs"><li>Chưa có hoạt động.</li></ol></section>
+</div></div>
+<footer>Thông tin được lưu trên máy đang chạy · Số dư “Chưa đọc được” không có nghĩa tài khoản bằng 0.</footer>
+</main></div></body></html>

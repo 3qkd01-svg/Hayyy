@@ -1,0 +1,35 @@
+MO5 PANEL 0.1.0 - WINDOWS SERVER 2019
+
+Mo start.cmd. Chrome hien bang dieu khien co tai khoan, mat khau,
+danh sach link (moi dong mot link), lich, trang thai, so du va nhat ky.
+
+1. Dien tai khoan/mat khau. Neu chon ghi nho, mat khau duoc ma hoa
+   bang tai khoan Windows hien tai (DPAPI). Khong chuyen tep nay sang
+   tai khoan Windows/may khac de mong tu dang nhap.
+2. Dien link HTTPS va chon link su dung trong danh sach.
+3. Chon cac moc 11/13/15/17/19/21h (Ha Noi), tuy chon mo tab phut 55,
+   giay vao chat (mac dinh HH:59:55), roi Bam Bat dau lich.
+4. Hien trang de xem va thao tac nhan tren website.
+5. CAPTCHA/OTP/HTTP 475/429: lich tam dung; xac minh tren Chrome,
+   sau do Kiem tra lai sau xac minh. Khong tu giai hay xoay mien.
+6. Dung lich truoc khi doi tai khoan hoac link. Dong cua so dieu khien
+   de dung chuong trinh; khong chay kem cac ban cu tren cung tai khoan.
+
+Giam chat: loc hien thi tin thuong va thong bao nguoi nhan truoc Vuex
+neu dung phien ban trang duoc ho tro; giu ket noi va tin hong bao.
+Khong bao dam khac phuc do tre tu may chu/duong mang.
+
+So du chi doc tu noi dung vi da hien thi tren trang. Neu khong nhan
+dien duoc thi hien Chua doc duoc, khong gia dinh so du bang 0.
+
+Day la bang dieu khien dang nhap, lich va theo doi; khong co bo tu
+giai CAPTCHA, khong gui lenh nhan tu tin nguoi khac trung, khong tu
+bam mo hay gui dot API nhan lap. Thao tac nhan thuc hien tren website.
+Khong co bao cao nhan thanh cong tung gio trong ban nay.
+
+Yeu cau Node 22+ va Google Chrome; thu vien duy nhat playwright-core.
+Khong co ONNX/Transformers, khong can cai Browser Use/CrewAI/n8n/Aider.
+Du lieu rieng: private/. Khong gui thu muc nay cho nguoi khac.
+
+Da kiem thu bang Chromium/Linux va trang mo phong. Chua chay GUI
+truc tiep tren Windows Server hay dang nhap tai khoan that cua ban.
