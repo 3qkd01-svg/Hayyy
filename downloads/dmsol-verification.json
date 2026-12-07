@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "build": "dmsol",
+  "release": "1.0.0",
+  "sourceArchive": "dm-ui5-20ms.zip",
+  "sourceSHA256": "04e45c44efd03eb0e23f739bd994a78d6a842af039607e7929a2ab4ee787f7a7",
+  "zipSHA256": "d1025f0c6f34f4d1d4e16892ccd51e2dd09ea6b842a126ed1e52ad260d2150c9",
+  "files": 42,
+  "changedFiles": [
+    "HUONG-DAN.txt",
+    "cli.mjs",
+    "package-lock.json",
+    "package.json",
+    "redbag-click.mjs",
+    "ui-session.mjs"
+  ],
+  "captchaFilesUnchanged": {
+    "captcha-gate.mjs": "e135f482d4175e5bb3ca4766b0df687fa5c65453f5041b286a379c780015a651",
+    "captcha/model-assets.mjs": "cfc4d0c1cbd59da6db33782d00bac1f8ef8fee51371e883906aba57c6657d937",
+    "captcha/model-source-manifest.json": "55e5fff2ea98ab4234136ff8551722acd29fffcbfbaa177418f5bc836b534a87",
+    "captcha/refinement.mjs": "4999e03a6c264dfce9387a3449f9aa04828bda0a3468ea8130b6760302cfaae5",
+    "captcha/refiner-source-manifest.json": "479f141b0f5a7f54ceceb844612af9f4fb27a3f1c23b8bd6e230f73960894687",
+    "captcha/selection.mjs": "240de0f0c5a2ff7297388f80c8eaa1ba3962e403ed00619c024228a2c8c87193",
+    "captcha/vision.mjs": "9a94a5ec166d13bd3782ca7e0e34864584a237b3c7e7156b2e5b7b6e402d4334",
+    "captcha/watcher.mjs": "a5eccd4d7809b55b67951685d7fd4322f667a4f5d3df0267b3ea803eed278cd3"
+  },
+  "viewport": {
+    "width": 500,
+    "height": 1200
+  },
+  "redbagPollMs": 100,
+  "maximumOpenClicks": 1,
+  "directApiCalls": 0
+}

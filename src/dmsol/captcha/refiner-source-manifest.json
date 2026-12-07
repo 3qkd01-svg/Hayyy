@@ -1,0 +1,36 @@
+{
+  "model": "Xenova/clip-vit-large-patch14",
+  "revision": "c307790166907339eed5a9a53a249af534102536",
+  "files": [
+    {
+      "file": "config.json",
+      "size": 694,
+      "sha256": "99d2f15ccaf4f72c1e4c656dc77ae0fa487696860617ea50626d3a14a018185d"
+    },
+    {
+      "file": "preprocessor_config.json",
+      "size": 520,
+      "sha256": "6f638fb9401a6d6296feff533ee7efe657b787c49f954f82f5906b36ef2a1b1f"
+    },
+    {
+      "file": "tokenizer.json",
+      "size": 2224081,
+      "sha256": "72ed5c96db5729294468543e4bc75fce14ca63f58e37300290189ba1c1e52b85"
+    },
+    {
+      "file": "tokenizer_config.json",
+      "size": 775,
+      "sha256": "60ba2912bc6344c94bc16bbdec27fa1209409167b6f2fdf3cfe9e65462ea3967"
+    },
+    {
+      "file": "special_tokens_map.json",
+      "size": 472,
+      "sha256": "c4864a9376a8401918425bed71fc14fc0e81f9b59ec45c1cf96cccb2df508eac"
+    },
+    {
+      "file": "onnx/model_quantized.onnx",
+      "size": 432090204,
+      "sha256": "f4973d2f6168c5891efeaac887dcc8950a36ee6a8cb90f2238da87ddafdf6ea7"
+    }
+  ]
+}

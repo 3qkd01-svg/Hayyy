@@ -1,0 +1,91 @@
+DMSOL 1.0.0
+Ban rieng tu dm-ui5-20ms.zip 1.2.5-ui5.1; khong sua ban cu.
+
+CAI VA CHAY
+- Giai nen dmsol.zip vao thu muc moi tren Windows x64, co Google Chrome.
+- Mo start.cmd. Chrome duoc chon tu dong; khung NOI DUNG 500 x 1200.
+- Nhap link HTTPS hoac Enter de giu link da luu/mac dinh:
+  https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48
+- Tu dang nhap/OTP neu can. Cho 120 giay SAU khi chuan bi mo hinh va
+  vao duoc ung dung. Nhan Enter trong cua so lenh de DUNG.
+- start.cmd kiem tra Node/npm; Node 22.21.1 duoc tai tu nodejs.org.
+  Bo thieu tep duoc tai lai; kiem tra SHA256 ZIP Node.
+- Node dung chung: %LOCALAPPDATA%\MO5Runtime\node-v22.21.1-win-x64.
+- VPS moi: neu thieu/cu Visual C++ x64, chay bo cai bang Administrator.
+  Neu Microsoft yeu cau restart, khoi dong lai VPS roi mo start.cmd.
+- Bao cao runtime: reports/runtime-check.json. Loi DLL khong dong nghia
+  la loi mang. Khong tu cai Chrome trong goi nay.
+
+LUU LINK VA DANG NHAP
+- link-login/link.json: link, danh dau lan dau.
+- cookie-tai-khoan/session.json: cookie va localStorage cua phien.
+- Co the chep CA HAI thu muc tu CUNG MOT ban cu vao dmsol khi da dung.
+- Chi khoi phuc tren dung ten mien; may chu van co the yeu cau login lai.
+- Khong tu dien tai khoan/mat khau tu tep. Chi mot link moi lan chay.
+- ZIP khong chua cookie, mat khau, bao cao hay mo hinh da tai.
+
+LICH GIO HA NOI
+- 11, 13, 15, 17, 19, 21 gio; tu chon phien tuong lai ke tiep.
+- Het ngay thi cho 11 gio ngay hom sau.
+- Chrome mo NGAY khi chay, khong doi phut 55 moi mo.
+- HH:55:00 tai lai, kiem tra xac minh, phong cho #/lottery/48.
+- HH:59:50 vao #/chatRoom khi trang da san sang.
+- HH:00:00 den HH:01:00 theo doi redbag va cho phep nhan.
+- Sau khi hoan tat phien, giu chat 5 phut roi ve phong cho.
+- Khoi dong sau phut 55 thi bo reload da lo, khong reload bu sat gio phat.
+
+NHAN TU REDBAG BEN RIA PHONG CHAT
+- Kiem tra redbag moi 100 ms. Doc red ID that va kiem tra lai truoc bam.
+- Bam redbag MOT lan; cho dung nut Mo cua cung ID san sang roi bam MOT lan.
+- Theo doi thay doi DOM cua nut Mo de khong doi them chu ky 100 ms.
+- Khong lap 5 luot, khong tu gui API bo sung; bo dieu khien chi cho phep
+  toi da mot yeu cau cua phien. Chromium/may chu van co co che rieng.
+- Khong ep mo khoa nut, khong du doan ID, khong nhan tu the trong chat.
+- Khong doi tin chat_red; van can redbag ben ria phong chat hien ra.
+- Chi mot ID moi moi phien. Bo ID da luu/da co trong widget truoc gio.
+- ID duoc dat cho truoc khi bam: timeout/loi khong tu xoa ID da ghi.
+- Khong co che do mua li xi o trang chu trong ban nay.
+
+XAC MINH BANG ANH: GIU NGUYEN GOI GOC
+- captcha-gate.mjs va TOAN BO captcha/ duoc giu nguyen tung byte.
+- cli.mjs van import createCaptchaGate va createVision; tao bo theo doi,
+  goi prepare() truoc khi mo trang va ensure() trong luong vao trang/chat.
+- Ho tro bang 6 anh va 13 nhom: chuot, bo/trau, ho, tho, meo, rong, ran,
+  ngua, de, khi, ga, cho, heo. Khong dam bao moi loai xac minh.
+- Theo doi /__verify/ va giao dien xac minh tuong thich tren dung mien.
+- Co nhan dien, chon anh, kiem tra bo sung va xac nhan.
+- Co doi bo anh khi chua giai quyet duoc; cho mac dinh 5 giay.
+  Ton trong Retry-After neu may chu gioi han tan suat.
+- Cho trang va anh tai xong. Moi bo chi xac nhan mot lan.
+- Ban tu chon anh thi tam dung tu chon, tranh ghi de thao tac cua ban.
+- Chi coi da qua khi ung dung that tai duoc; HTTP 200 khong du ket luan.
+- Co luong ve link /mobile/, vao chat, ve trang chu, roi ve phong cho.
+- Lan dau tai khoang 156 MB co ban + 434 MB bo sung; sau do dung cache.
+  Cache: %LOCALAPPDATA%\MO5VERIFY\models.
+- Loi mo hinh/DLL thi bo tu xu ly anh khong hoat dong; can sua runtime
+  hoac thao tac thu cong. Chuan bi mo hinh truoc khi dem 120 giay login.
+- KHONG them nhanh tu bam nut Chac chan cua thong bao loi 475.
+
+CAC PHAN KET NOI GIU LAI
+- Theo doi WebSocket/token/lich su, khoi phuc co gioi han.
+- Giam anh/video trang tri; giu tai nguyen redbag/xac minh nhan dien duoc.
+- Loc tin thuong tren cau truc Vuex tuong thich. Dong nguoi nhan VAN duoc
+  gom theo dot 150 ms, khong bi loai bo hoan toan.
+- AboveNormal tu -30 giay den +60 giay roi khoi phuc; khong ep xung hay
+  tang bang thong. Chan cua so phu/dieu huong quang cao.
+- Khoa chong chay trung: private/dmsol.lock. Neu bi tat dot ngot, kiem tra
+  khong con dmsol dang chay truoc khi xu ly khoa cu.
+
+BAO CAO VA KIEM TRA
+- reports/dmsol-*.json: ID, thoi diem phat hien/bam redbag/bam Mo,
+  request quan sat duoc, HTTP/applicationCode, thoi gian tra ket qua,
+  tinh trang ket noi, xac minh va uu tien CPU.
+- control.pollMs=100; plannedAttempts=1; directApiCalls=0.
+- clicks.openClicks: so lan Mo that; requests: request quan sat duoc.
+- applicationCode=1 moi danh dau confirmed-success; HTTP 200 chua du.
+- Timeout/no-response la chua xac dinh, khong tu gui lai.
+- reports/startup-error.json: loi khoi dong.
+- reports/captcha-*.png: luoi anh chan doan neu co.
+- dmsol-verification.json canh ZIP co hash tung tep xac minh giu nguyen.
+- Kiem thu trinh duyet mo phong cuc bo, khong gui nhan that len trang dich.
+- Chua kiem thu truc tiep tren Windows VPS hay do ty le vuot xac minh that.
