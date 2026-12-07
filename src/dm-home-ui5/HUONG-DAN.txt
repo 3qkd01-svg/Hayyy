@@ -1,0 +1,35 @@
+DM HOME UI5 0.1.0
+
+Ứng dụng mở Google Chrome khung 400 × 900, chờ mưa lì xì tại trang chủ
+và bấm một lần nút Mở trong popup lì xì dẫn đến phòng chat.
+
+Trên Windows, mở start.cmd, hoặc dùng MO-NGAY.cmd để mở Chrome ngay.
+CHO-PHUT-55.cmd mở Chrome lúc 10:55, 12:55, 14:55, 16:55, 18:55 và
+20:55 giờ Hà Nội. Giữ cửa sổ lệnh mở. Cần có Google Chrome.
+
+Lần đầu, nhập thư mục chứa link-login và cookie-tai-khoan của bản cũ để
+đọc link và phiên đăng nhập. Enter để tự đăng nhập. Ghi một link HTTPS
+vào link.txt nếu muốn đổi địa chỉ. Công cụ mở tuyến trang chủ #/.
+
+Công cụ bắt đầu quan sát trước 15 giây và bấm từ đầu giờ đến hết phút
+đầu của mỗi phiên 11h, 13h, 15h, 17h, 19h, 21h. Nút phải nhìn thấy,
+không bị che và được trang cho phép bấm. Nếu popup xuất hiện nhưng
+nút chưa xác định được, bạn có thể thao tác trong Chrome. Khi giao
+diện tương thích nhưng tên lớp của nút thay đổi, ghi một CSS selector
+chỉ đúng nút Mở trong popup vào redbag-selector.txt rồi mở lại công cụ.
+
+Gặp yêu cầu xác minh hoặc HTTP 475, xác minh trực tiếp trên Chrome.
+Lượt tự bấm đang chờ sẽ được bỏ qua. Nếu trang chỉ chuyển sang chat,
+bạn có thể tự bấm Mở trong chat. Chương trình chỉ dùng nút trên trang
+và ghi lại phản hồi của yêu cầu nhận do Chrome thực hiện.
+
+Cửa sổ lệnh và thư mục reports ghi giờ Hà Nội tới mili giây. Các mốc
+gồm thấy popup, nút có thể bấm, bấm nút, vào chat, nhận HTTP và nhận
+xong phản hồi. Mốc không quan sát được sẽ vắng mặt trong báo cáo. Giờ
+xuất hiện là lúc Chrome của VPS quan sát được, theo đồng hồ của máy.
+Ở mục outcome, no-claim-request-observed nghĩa là đã bấm nhưng không
+quan sát thấy yêu cầu nhận trong cửa sổ theo dõi.
+
+Gõ S rồi Enter để lưu phiên, Q rồi Enter hoặc Ctrl+C để dừng. Tệp báo
+cáo chỉ ghi mốc thời gian, trạng thái HTTP và mã ứng dụng nếu đọc được.
+Giữ riêng thư mục cookie-tai-khoan, link-login và private.

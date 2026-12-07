@@ -1,0 +1,9 @@
+node_modules/
+private/
+reports/
+link-login/
+cookie-tai-khoan/
+*.tmp
+link.txt
+nguon-ban-cu.txt
+redbag-selector.txt
