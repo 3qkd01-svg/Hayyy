@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "build": "dmsol",
+  "release": "1.2.1",
+  "sourceSHA256": "4cf535a19cca2639be14cd8876190824ae8947ded2bdc737a2300a7beaf50584",
+  "zipSHA256": "c30e078eadd01862c5ccc1c13e1393467f76103b028845280e5d45197b730a9e",
+  "files": 45,
+  "changedFiles": [
+    "HUONG-DAN.txt",
+    "cli.mjs",
+    "file-login.mjs",
+    "package-lock.json",
+    "package.json",
+    "ui-session.mjs"
+  ],
+  "addedFiles": [
+    "dang-nhap.txt"
+  ],
+  "captchaFilesUnchanged": {
+    "captcha-gate.mjs": "e135f482d4175e5bb3ca4766b0df687fa5c65453f5041b286a379c780015a651",
+    "captcha/model-assets.mjs": "cfc4d0c1cbd59da6db33782d00bac1f8ef8fee51371e883906aba57c6657d937",
+    "captcha/model-source-manifest.json": "55e5fff2ea98ab4234136ff8551722acd29fffcbfbaa177418f5bc836b534a87",
+    "captcha/refinement.mjs": "4999e03a6c264dfce9387a3449f9aa04828bda0a3468ea8130b6760302cfaae5",
+    "captcha/refiner-source-manifest.json": "479f141b0f5a7f54ceceb844612af9f4fb27a3f1c23b8bd6e230f73960894687",
+    "captcha/selection.mjs": "240de0f0c5a2ff7297388f80c8eaa1ba3962e403ed00619c024228a2c8c87193",
+    "captcha/vision.mjs": "9a94a5ec166d13bd3782ca7e0e34864584a237b3c7e7156b2e5b7b6e402d4334",
+    "captcha/watcher.mjs": "a5eccd4d7809b55b67951685d7fd4322f667a4f5d3df0267b3ea803eed278cd3"
+  },
+  "credentialTemplateEmpty": true,
+  "credentialFile": "dang-nhap.txt",
+  "credentialFormat": "line1-username-line2-password",
+  "savedSessionFirst": true,
+  "reloadLeadMs": 180000,
+  "chatLeadMs": 10000,
+  "quietEndOffsetMs": 60000,
+  "redbagPollMs": 100,
+  "maximumOpenClicks": 1,
+  "directApiCalls": 0,
+  "tests": {
+    "localSimulationPassed": 37,
+    "realWindowsOrLiveChallengeTested": false
+  }
+}
