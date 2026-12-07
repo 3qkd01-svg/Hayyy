@@ -1,0 +1,81 @@
+MO5 CHAP 2 - MỞ CHROME BẰNG PHIÊN ĐĂNG NHẬP ĐÃ LƯU
+
+Đây là ứng dụng độc lập trong thư mục mo5chap2. Ứng dụng chỉ mở link
+bằng Google Chrome để bạn tự thao tác trên trang. Không chạy cli của
+bản cũ, không tự giải CAPTCHA, không tự nhận quà hay gọi API nhận quà.
+
+CHUẨN BỊ TRÊN WINDOWS
+
+1. Cài Google Chrome trước. Không cần cài trình duyệt Playwright.
+2. Giữ đầy đủ các tệp trong thư mục mo5chap2.
+3. Mở nguon-ban-cu.txt, ghi một dòng là đường dẫn đến thư mục gốc
+   của bản cũ có hai thư mục link-login và cookie-tai-khoan. Ví dụ:
+   C:\MO5\ban-cu
+   Lưu tệp. Đường dẫn nguồn được giữ trong tệp riêng của mo5chap2.
+   Chương trình chỉ đọc bản cũ, không sửa dữ liệu hay chạy bản cũ.
+   Nếu chưa ghi nguồn và chưa có link riêng đã lưu, lần mở đầu sẽ
+   hỏi đường dẫn bản cũ. Nhấn Enter để bắt đầu bằng đăng nhập mới.
+4. Muốn đổi link, ghi link HTTPS vào link.txt rồi lưu. Để link.txt
+   trống thì dùng link đã lưu của mo5chap2 hoặc đọc từ nguồn bản cũ.
+
+MỞ CHƯƠNG TRÌNH
+
+- start.cmd: hiện menu để chọn mở ngay hoặc chờ lịch.
+- MO-NGAY.cmd: mở Chrome ngay với cửa sổ 500 x 1200.
+- CHO-PHUT-55.cmd: giữ cửa sổ lệnh chạy để chờ lịch bên dưới.
+
+Lần chạy đầu, chương trình tìm Node 22 trở lên có npm chạy được.
+Nếu thiếu, nó tải Node 22.21.1 chính thức, kiểm tra SHA256 cố định
+và lưu riêng tại %LOCALAPPDATA%\MO5Chap2Runtime. Thư viện cần thiết
+được cài bằng npm ci khi chưa có playwright-core. Cần mạng cho lần
+cài này. Không cần cài thêm Node thủ công nếu việc tải thành công.
+
+PHIÊN ĐĂNG NHẬP VÀ DỮ LIỆU RIÊNG
+
+Khi mới chọn hoặc đổi thư mục nguồn, ứng dụng đọc link và phiên từ
+nguồn đó trước. Các lần sau dùng bản lưu riêng của mo5chap2; nguồn
+cũ vẫn có thể được đọc nếu chưa có bản lưu riêng phù hợp. Link.txt
+có nội dung sẽ được ưu tiên hơn link đã lưu. Chỉ phục hồi phiên
+thuộc cùng địa chỉ gốc của link được mở; không dùng phiên website
+khác. Nếu nguồn không đọc được, chương trình báo và vẫn dùng link
+còn lại hoặc trang mặc định để bạn đăng nhập thủ công.
+
+Nếu không tìm thấy phiên, Chrome vẫn mở bình thường để bạn tự đăng
+nhập. Ứng dụng không lưu tệp tài khoản/mật khẩu và không tự bấm nút
+đăng nhập. Website có thể yêu cầu đăng nhập lại dù đã phục hồi phiên.
+CAPTCHA/OTP do bạn xử lý trên Chrome.
+
+mo5chap2 có các thư mục riêng private, link-login và cookie-tai-khoan.
+Dữ liệu mới được lưu tại đây, không ghi ngược vào thư mục bản cũ.
+Giữ kín các thư mục này vì chúng có thể chứa phiên đăng nhập.
+Link trong link.txt và nguồn trong nguon-ban-cu.txt cũng được giữ
+riêng trong thư mục mo5chap2.
+
+LỊCH MỞ THEO GIỜ HÀ NỘI (UTC+7)
+
+Các mốc mỗi ngày: 10:55, 12:55, 14:55, 16:55, 18:55 và 20:55.
+Mở chương trình trễ một mốc thì bỏ qua mốc đã qua, chờ mốc tiếp theo;
+không mở bù. Sau mốc cuối ngày thì chờ 10:55 ngày hôm sau.
+Giờ lịch là giờ Hà Nội, kể cả khi Windows đặt múi giờ khác.
+Nếu chương trình đang chờ mà bộ hẹn giờ bị chậm không quá 30 giây,
+vẫn mở tại mốc đó; chậm quá 30 giây thì bỏ qua và chờ mốc tiếp theo.
+
+Tới mốc nếu Chrome của ứng dụng vẫn đang mở thì bỏ qua lần mở đó,
+không mở chồng thêm cửa sổ. Đóng Chrome thì chương trình vẫn chờ;
+lần mở tiếp theo là mốc lịch tiếp theo, không mở lại ngay khi đóng.
+Máy phải đang bật và chương trình đang chạy tại thời điểm cần mở.
+
+THOÁT
+
+Gõ S rồi Enter trong cửa sổ lệnh để lưu phiên ngay. Ứng dụng cũng
+tự lưu mỗi 15 giây khi Chrome còn mở. Tắt cưỡng bức hoặc mất điện
+có thể làm mất thay đổi trong 15 giây cuối.
+
+Gõ Q rồi Enter hoặc nhấn Ctrl+C để lưu trạng thái riêng hiện tại,
+dừng lịch và đóng Chrome do ứng dụng này mở. Trong chế độ mở ngay,
+đóng Chrome sẽ kết thúc chương trình. Trong chế độ lịch, đóng Chrome
+chỉ đóng trình duyệt; chương trình vẫn chờ mốc tiếp theo. Không tắt
+cưỡng bức tiến trình hoặc đóng cửa sổ lệnh nếu muốn lưu phiên gọn.
+
+Nếu trình duyệt yêu cầu đăng nhập lại, hãy đăng nhập thủ công rồi
+thoát bằng Ctrl+C để lưu lại phiên cho lần mở sau.

@@ -1,0 +1,7 @@
+node_modules/
+private/
+link-login/
+cookie-tai-khoan/
+*.tmp
+link.txt
+nguon-ban-cu.txt
