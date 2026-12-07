@@ -1,0 +1,36 @@
+DM UI5 TRANG CHỦ 1.2.5-home.1
+
+Bản riêng dựa trên dm-ui5-20ms.zip. Mở start.cmd để khởi động Chrome
+400 × 900. Lần đầu, nhập đường dẫn thư mục dm-ui5 cũ nếu muốn dùng
+link và phiên đã lưu. Enter để đăng nhập mới. Ở dòng nhập link HTTPS,
+nhấn Enter để dùng link gợi ý. Công cụ mở tuyến trang chủ #/.
+
+Các mốc 11h, 13h, 15h, 17h, 19h và 21h tính theo giờ Hà Nội. Chrome
+tải lại ở phút 55 để chuẩn bị. Khi khởi động trễ mốc này thì bỏ qua
+lượt tải lại. Công cụ theo dõi trang chủ từ trước phiên 15 giây và
+bấm nút Mở một lần trong phút đầu nếu popup đúng loại và nút sẵn sàng.
+Khi kết thúc phiên, chương trình chờ 5 phút rồi về trang chủ nếu trang
+đang hoạt động bình thường.
+
+Trình duyệt giữ cache khi dùng được CDP, giảm tải video và nội dung
+trang trí, ưu tiên giữ ảnh giao diện trang chủ. Phần giảm hiển thị chat
+chạy khi tương thích. AboveNormal áp dụng cho Chrome trong cửa sổ gần
+giờ phát trên Windows. Dữ liệu CPU và kết nối lưu cùng báo cáo phiên.
+
+Nếu Mở đưa vào phòng chat, công cụ ghi mốc chuyển trang. Khi trang có
+yêu cầu nhận do thao tác trên giao diện, công cụ ghi lúc Chrome quan sát
+thấy yêu cầu, khi nhận HTTP và khi tải xong phản hồi. Trường milestones
+ghi giờ Hà Nội đến mili giây. Thời gian thấy popup theo đồng hồ của VPS.
+
+Hai hành vi được thay đổi so với dm-ui5-20ms: chờ nút Mở ở trang chủ
+với một lượt bấm, và xác minh trực tiếp trên Chrome khi gặp CAPTCHA/475.
+Phản hồi giới hạn tần suất dừng lượt tự bấm. Công cụ không gọi API mở
+bằng red ID. Không cài mô hình hoặc thư viện nhận dạng ảnh.
+
+Nếu nhãn Mở trong popup tương thích nhưng bộ chọn cần điều chỉnh, điền
+một bộ chọn CSS vào redbag-selector.txt rồi mở lại chương trình. Chỉ
+nút khớp trong popup mới được xét. Có thể tự bấm trên Chrome trong
+thời gian quan sát.
+
+Nhấn Enter trong cửa sổ lệnh để dừng. Gửi tệp reports/dm-ui5-trangchu-*.json
+khi cần xem kết quả. Giữ riêng link-login, cookie-tai-khoan và private.
