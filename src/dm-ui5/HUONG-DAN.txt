@@ -1,0 +1,116 @@
+DM UI5 20ms - 1.2.5-ui5.1
+
+Ban rieng tu ZIP 1.2.5 ban da cung cap; giu ZIP goc de doi chieu.
+Cac tep captcha-gate.mjs va captcha/ duoc giu nguyen tung byte.
+
+CAI VA CHAY
+- Can Windows x64, Google Chrome va Visual C++ Runtime x64.
+  Node.js 22 va npm duoc tai/kiem tra tu dong, khong can Node he thong.
+- VPS moi: mo PowerShell bang Run as administrator de bo cai tu
+  bo sung Visual C++ x64 tu Microsoft neu thieu hoac qua cu.
+- Neu Visual C++ yeu cau restart, khoi dong lai VPS roi mo start.cmd;
+  chuong trinh khong tu khoi dong lai Windows.
+- Dong chuong trinh cu, mo start.cmd. Chrome duoc chon tu dong, 400x900.
+- Node 22 dung chung tai %LOCALAPPDATA%\MO5Runtime\node-v22.21.1-win-x64.
+  Kiem tra SHA256 ZIP, du 2313 tep va chay thu npm truoc khi su dung.
+  Bo thieu tep se duoc tai lai; khong chep Runtime private tu ban cu.
+- Lenh tai ban moi chi chuyen link va cookie tu cung mot ban cu.
+  start.cmd kiem tra npm thuc su nap duoc semver, walk-up-path va config.
+- Neu npm ci loi, doc loi cu the; khong mac dinh ket luan la loi mang.
+- start.cmd kiem tra Visual C++ truoc khi nap ONNX. Neu ONNX van loi,
+  reports/runtime-check.json co them danh sach DLL ONNX va DLL he thong
+  de phan biet tep thieu trong goi voi thu vien thieu tren VPS.
+- Link HTTPS: Enter de giu link da luu/mac dinh. Mac dinh:
+  https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48
+- Lan dau tai khoang 156 MB mo hinh co ban + 434 MB mo hinh bo sung.
+  Kiem tra kich thuoc/SHA256 truoc khi dung; cac lan sau dung lai cache.
+  Cache Windows: %LOCALAPPDATA%\MO5VERIFY\models.
+- Buoc chuan bi mo hinh dien ra truoc khi dem 120 giay dang nhap.
+- Neu dang tu xu ly CAPTCHA khi khoi dong, tiep tuc doi cho den khi
+  vao duoc ung dung. Sau do moi bat dau dem 120 giay dang nhap.
+- Tu dang nhap/OTP khi can. Nhan Enter trong cua so lenh de dung.
+
+LICH - GIO HA NOI
+- Van dung cac phien 11, 13, 15, 17, 19, 21 gio va tu chon phien tiep.
+- HH:55:00 tai lai, kiem tra CAPTCHA, ve phong cho #/lottery/48.
+- HH:59:50 vao #/chatRoom khi trang da san sang.
+- Vi du phien19h:18:55 tai lai;18:59:50 vao chat.
+- Neu khoi dong sau moc55, khong reload bu sat gio phat; van kiem tra
+  xac minh truoc khi vao chat.
+- Neu CAPTCHA chua xong tai moc50, doi xac minh trong cua so phien.
+  Khong bao chat san sang gia. Het cua so thi ghi chua thu nhan.
+- Sau phien giu chat 5 phut roi ve phong cho #/lottery/48.
+
+TU DONG XAC MINH
+- Theo doi lien tuc: /__verify/check tren dung mien se kich hoat giai.
+- Doc du 6 anh, chon tat ca o khop; kiem tra bo sung cac o chua ro.
+- Anh chua chac, nhom dong vat chua ho tro hoac may chu tu choi:
+  F5 trang CAPTCHA hien tai va nhan dang lai. Khong gioi han so lan doi.
+- Cho trang tai xong (load), du 6 anh da giai ma va co kich thuoc that
+  truoc khi nhan dang. Khong chon anh khi chi moi co HTML/khung anh.
+- Neu dang o trang ket qua POST, dung GET moi ve check de tranh F5
+  gui lai mau Xac nhan cu. Khong gui lap POST cua thu thach cu.
+- Cho co dinh 5 giay giua cac lan doi; khong tang dan len 30 giay.
+  Neu may chu bao 429, van cho du Retry-After ma may chu yeu cau.
+- Moi bo anh chi bam Xac nhan mot lan; khong gui lai cung thu thach.
+  Bo anh khong doi sau khi tai lai thi tiep tuc cho va doi anh.
+- Chi coi thanh cong khi trang ung dung that da tai len; bam Xac nhan
+  hay nhan HTTP 200 rieng le khong du de bao da vuot CAPTCHA.
+- Nhan Enter de dung bat ky luc nao. Neu ban tu chon anh, tu dong
+  tam dung de khong ghi de lua chon. Loi mo hinh can xu ly thu cong.
+- Sau khi xac minh: mo link chat cu day du /mobile/, ve trang chu #/,
+  cho dang nhap toi da 120 giay, roi vao #/lottery/48 (xo so 75 giay).
+- Truoc khi tro ve link chat cu, cho trang sau xac minh tai xong.
+  Trang chat cung phai tai xong truoc khi chuyen ve trang chu.
+- Moc 30 giay la gioi han cho tai trang, khong phai thoi gian nghi.
+  Trang tai xong som thi xu ly ngay; tai loi duoc ghi vao bao cao.
+- Trang o / du co #app van chua du de coi la da vao dung ung dung.
+  Chi bao san sang sau khi da quay lai dung duong dan /mobile/.
+- Dot CAPTCHA ke tiep van co the tu xu ly nhu tren.
+- Ho tro dang 6 anh va 13 nhom dong vat da kiem tra; khong cam ket
+  giai dung moi CAPTCHA hay loai anh bat ky.
+- Reload theo lich se huy nhan dang cu truoc khi tai trang moi.
+- Khi lenh nhan dang cho phan hoi, hoan xu ly xac minh den luc luot
+  nhan ket thuc de tranh dieu huong lam huy yeu cau dang chay.
+- Chi luu toi da 8 anh CAPTCHA moi dot; su kien bao cao co gioi han.
+- Neu mo hinh khong nap duoc, trang binh thuong van su dung duoc;
+  CAPTCHA can giai thu cong. Loi ERR_DLOPEN_FAILED can kiem tra DLL/
+  Visual C++ Runtime, khong ket luan ngay la loi mang.
+
+CAC CHUC NANG KETNOI GIU NGUYEN
+- Chi lay ID that tu bieu tuong .redBagAniBox o mep phong chat.
+  Khong doi goi tin chat_red, khong chon the hong bao trong lich su chat.
+- Bam redbag MOT lan. Khi popup/nut Mo san sang: toi da 5 luot thu bam,
+  nghi it nhat 20ms giua hai luot; ly tuong 5 luot mat khoang 80ms.
+- Khong goi API truc tiep; yeu cau nhan do thao tac tren giao dien tao ra.
+- Neu nut bi khoa, rbIsOpening=true, an hoac popup doi ID: bo qua luot.
+  Khong ep mo khoa trang thai, khong sua red_id, khong bam nut khac.
+- 5 luot thu KHONG dam bao 5 yeu cau: trang co the chi gui 1 yeu cau.
+- Bo qua ID da ghi nhan va ID da nam trong widget truoc gio bat dau.
+  Chi xu ly mot ID moi moi phien, khong tu tang/du doan ID.
+- Khi co ket qua tren popup hoac bao gioi han tan suat: dung cac luot con lai.
+- Khong gui nhom API du phong, khong gui lai POST sau khi loi mang.
+- Giam tai anh/video, giu cache; khoi phuc ket noi co gioi han.
+- AboveNormal theo lich nhu ban goc; luu link va phien dang nhap.
+- Khi CAPTCHA chua thong, khong bam nhan. Phan CAPTCHA cua ZIP goc khong duoc chinh sua trong ban UI5.
+
+LUU DANG NHAP
+- Van dung link-login/link.json va cookie-tai-khoan/session.json.
+- Lenh PowerShell tu tim ban cu gan nhat va chep HAI thu muc tren
+  tu CUNG MOT ban cu; khong ghep cookie tu nhieu tai khoan.
+- Neu ban cu da chuyen noi khac, co the chep hai thu muc thu cong.
+  Chi khoi phuc neu dung mien; trang van co the bat dang nhap lai.
+- Khong gui cookie, token, mat khau hay hai thu muc nay qua chat.
+- Ban ZIP khong chua phien dang nhap, anh CAPTCHA hay mo hinh da tai.
+
+BAO CAO
+- reports/dm-ui5-*.json: lich, thao tac UI, so request that va ket qua.
+  clicks.plannedAttempts: so luot du kien; clicks.openClicks: so lan bam duoc;
+  clicks.attempts: thoi diem va ly do bo qua tung luot.
+  requests: danh sach yeu cau HTTP thuc te quan sat duoc.
+  control.directApiCalls=0: ban nay khong tu goi API nhan thay giao dien.
+- reports/startup-error.json: loi khoi dong rut gon.
+- reports/captcha-*.png: chi luoi anh xac minh de kiem tra khi can.
+- Ban tich hop da qua kiem thu trinh duyet cuc bo voi may chu mo phong.
+  Chua chay nhan that tren trang dich/Windows VPS trong lan cap nhat nay.
+- Khong tat kiem tra HTTPS hay cai chung chi proxy Codex len may ban.
