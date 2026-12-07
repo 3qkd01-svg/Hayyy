@@ -8,3 +8,5 @@ cookie-tai-khoan/
 .models/
 models/
 captcha/models/
+tai-khoan.txt
+link.txt
