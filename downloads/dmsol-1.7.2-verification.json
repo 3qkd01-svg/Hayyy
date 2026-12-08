@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "build": "dmsol",
+  "release": "1.7.2",
+  "sourceSHA256": "7d36a2492fd3f972db7677aa281b7cce8a01da0afc5ff21d424d8fa8ccef67ce",
+  "zipSHA256": "e21e8f155d477d8f4b672235e80a63f6cf4add79d825c704fffe9de477c80757",
+  "files": 56,
+  "changedFiles": [
+    "HUONG-DAN.txt",
+    "api-session.mjs",
+    "browser-only.mjs",
+    "browser-start.mjs",
+    "cli.mjs",
+    "files.mjs",
+    "package-lock.json",
+    "package.json",
+    "preparation.mjs"
+  ],
+  "addedFiles": [
+    "STOP-TAT-CA.cmd",
+    "dang-nhap.txt",
+    "instance-lock.mjs",
+    "stop-all.ps1"
+  ],
+  "unchangedInheritedFileCount": 43,
+  "captchaFilesUnchanged": {
+    "captcha-gate.mjs": "a5c02e681f6463d79dd4bb6e54d9647173c1ba266caf2883644f55b2528cbf6e",
+    "captcha/model-assets.mjs": "cfc4d0c1cbd59da6db33782d00bac1f8ef8fee51371e883906aba57c6657d937",
+    "captcha/model-source-manifest.json": "55e5fff2ea98ab4234136ff8551722acd29fffcbfbaa177418f5bc836b534a87",
+    "captcha/refinement.mjs": "4999e03a6c264dfce9387a3449f9aa04828bda0a3468ea8130b6760302cfaae5",
+    "captcha/refiner-source-manifest.json": "479f141b0f5a7f54ceceb844612af9f4fb27a3f1c23b8bd6e230f73960894687",
+    "captcha/selection.mjs": "240de0f0c5a2ff7297388f80c8eaa1ba3962e403ed00619c024228a2c8c87193",
+    "captcha/vision.mjs": "9a94a5ec166d13bd3782ca7e0e34864584a237b3c7e7156b2e5b7b6e402d4334",
+    "captcha/watcher.mjs": "6fa75cd4e5c5f3f9df1c3be010740c548c4d1c96cd1008ecf179337649dd68f7"
+  },
+  "credentialTemplateEmpty": true,
+  "credentialFile": "dang-nhap.txt",
+  "savedSessionFirst": true,
+  "browserOnly": {
+    "launcher": "mo-chrome.cmd",
+    "entry": "browser-only.mjs",
+    "opensImmediately": true,
+    "viewport": {
+      "width": 500,
+      "height": 1200
+    },
+    "trafficFiltering": false,
+    "chatFiltering": false,
+    "claimDispatcherInstalled": false,
+    "claimRequests": 0,
+    "schedule": false,
+    "startupTrial": false,
+    "continuousVerification": true,
+    "lazyModelLoad": true,
+    "autoLogin": true,
+    "saveEveryMs": 15000,
+    "loginTimeoutClosesBrowser": false,
+    "sameAccountLock": true
+  },
+  "locks": {
+    "recoverConfirmedDeadOwners": true,
+    "liveOwnersPreserved": true,
+    "serializedRecovery": true,
+    "idleSchedulerHoldsBrowserLock": false,
+    "maximumConcurrentBrowsers": 1,
+    "busyDiagnosticIncludesPID": true,
+    "filesystemErrorsNotMasked": true
+  },
+  "stopAll": {
+    "launcher": "STOP-TAT-CA.cmd",
+    "script": "stop-all.ps1",
+    "scope": "identified-DMSOL-node-trees-and-marked-Chrome",
+    "preserveAccountFiles": true
+  },
+  "scheduledPreparation": {
+    "browserOpenLeadMs": 420000,
+    "entryPath": "/__verify/check",
+    "preserveSavedOriginAndQuery": true,
+    "persistApplicationURL": true,
+    "order": [
+      "verification-link",
+      "application-ready",
+      "login",
+      "chat-mounted",
+      "lottery48"
+    ],
+    "reloadLeadMs": 60000,
+    "chatLeadMs": 10000,
+    "closeAtOffsetMs": 60000,
+    "claimEngineUnchanged": true
+  },
+  "tests": {
+    "localSimulationPassed": 19,
+    "powerShellMockChecksPassed": true,
+    "realWindowsOrLiveSiteTested": false
+  }
+}
