@@ -1,0 +1,204 @@
+DMSOL 1.5.0 - HEN CHROME53 / F5 LOTO59 / CHAT59:50
+Nang cap rieng tu DMSOL 1.4.0; giu nguyen ZIP va ma nguon ban cu.
+
+CAI VA CHAY
+- Giai nen dmsol-1.5.0.zip vao thu muc moi tren Windows x64, co Google Chrome.
+- Mo start.cmd de HEN Chrome luc HH:53:00 truoc phien lich tiep theo.
+- mo-ngay.cmd la lenh rieng mo Chrome NGAY cho phien dau; cac phien sau
+  van hen HH:53:00. Chrome duoc chon tu dong; khung NOI DUNG 500 x 1200.
+- Nhap link HTTPS hoac Enter de giu link da luu/mac dinh:
+  https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48
+- Uu tien phien da luu. Neu can login, doc dang-nhap.txt va bam Dang nhap
+  MOT lan tren Chrome khi bieu mau duoc nhan dien. OTP van can ban nhap.
+- Thieu/trong/sai dinh dang tep thi dang nhap thu cong nhu cu: cho 120 giay
+  SAU khi chuan bi mo hinh va vao duoc ung dung. Enter trong cua so lenh de DUNG.
+- start.cmd kiem tra Node/npm; Node 22.21.1 duoc tai tu nodejs.org.
+  Bo thieu tep duoc tai lai; kiem tra SHA256 ZIP Node.
+- Node dung chung: %LOCALAPPDATA%\MO5Runtime\node-v22.21.1-win-x64.
+- VPS moi: neu thieu/cu Visual C++ x64, chay bo cai bang Administrator.
+  Neu Microsoft yeu cau restart, khoi dong lai VPS roi mo start.cmd.
+- Bao cao runtime: reports/runtime-check.json. Loi DLL khong dong nghia
+  la loi mang. Khong tu cai Chrome trong goi nay.
+
+LUU LINK VA DANG NHAP
+- link-login/link.json: link, danh dau lan dau.
+- cookie-tai-khoan/session.json: cookie va localStorage cua phien.
+- Co the chep CA HAI thu muc tu CUNG MOT ban cu vao dmsol khi da dung.
+- Chi khoi phuc tren dung ten mien; may chu van co the yeu cau login lai.
+- Co tu dien tai khoan/mat khau tu dang-nhap.txt neu can dang nhap lai.
+  Chi mot link moi lan chay; khong tu dang xuat phien hop le de doi tai khoan.
+- ZIP khong chua cookie, mat khau, bao cao hay mo hinh da tai.
+
+LICH GIO HA NOI VA DONG/MO CHROME
+- Phien 11, 13, 15, 17, 19, 21 gio; tu chon phien tuong lai ke tiep.
+- Het ngay thi doi phien 11 gio ngay hom sau; mo Chrome luc 10:53:00.
+- Lan dau: chuan bi/kiem tra tep mo hinh truoc khi hen Chrome. Tep hop le
+  duoc dung lai; khong mo san Chrome de cho tai 156 MB + 434 MB mo hinh.
+- Nhap link xong, giu cua so lenh chay. Chua den HH:53:00 thi CHUA tao
+  trinh duyet, trang, bo theo doi hay bo nhan dang trong RAM.
+- Khoi dong sau phut 53 thi mo ngay cho phien sap toi neu con kip chuan bi.
+- Vi du phien 19h:
+  18:53:00: mo Chrome, khoi phuc cookie; xac minh/login neu can, ve loto48.
+  18:59:00: F5 tai #/lottery/48; kiem tra xac minh/login lai trong thoi gian con lai.
+  18:59:50: vao chat; tam dung tac vu nen va doi red ID that de gui MO5.
+  19:00:00-19:01:00: giu nguyen bo MO5 1.1.1, toi da 5 API/cung ID.
+  Sau 19:01:00: ghi ket qua, luu phien, ve loto48 neu trang con truy cap duoc,
+  DONG Chrome va giai phong bo nhan dang. Cua so lenh tiep tuc doi 20:53:00.
+- Khong con F5 phut 55 hay chuoi warm-chat -> home tai phut 55.
+- Bo qua F5 phut 59 da lo; khong F5 bu sat 59:50. Neu dang o trang xac
+  minh thi khong doi hash va F5 nham trang; tiep tuc bo xac minh dang co.
+- Neu chuan bi chua xong truoc 59:50: ghi STARTUP_DEADLINE, dong Chrome
+  va cho phien sau. Khong bao san sang gia hoac gui API khi chua co ID.
+- Nhan Enter trong cua so lenh de dung TOAN BO lich; dong Chrome bang tay
+  cung dung chuong trinh. Chrome tu dong dong sau phien thi lich van chay.
+- Lich chi chay khi cua so lenh/Node con chay va Windows VPS dang hoat dong;
+  day khong phai dich vu Windows Task Scheduler duoc cai ngam.
+
+BO MO LI XI: MO5TRONG1-KETNOI 1.1.1
+- Nhan su kien chat_red truc tiep tu WebSocket phong chat trong khung 00:00-01:00.
+- Doc red ID THAT tu goi tin vua nhan; kiem tra lai ID truoc khi gui.
+- Chi chon MOT ID moi, khong co dieu kien nap/cuoc; bo ID da ghi trong ledger.
+- Ghi dat cho ben vung truoc khi gui. Loi ghi/da co phien thi KHONG gui.
+- Gui dong thoi toi da 5 yeu cau API mo CUNG red ID; chi MOT dot moi phien.
+- native-burst.mjs giu nguyen tung byte tu MO5TRONG1-KETNOI 1.1.1.
+- Lay request instance/adapter goc cua trang de giu dang nhap, chu ky va
+  interceptor. Luong chuyen tiep HTTP cung giu nguyen ham transmit ban 1.1.1.
+- Truyen toi da mot lan moi yeu cau, maxRetries=0, maxRedirects=0.
+- Giu gioi han tan suat/Retry-After: neu dang cooldown thi khong phat dot moi.
+- Khong bam redbag/nut Mo bang UI; khong cho card/chu Mo hien moi gui.
+- Khong du doan ID, khong gui 5 ID khac nhau, khong lap dot sau 500 ms.
+- Sau khi chon duoc ID, dung phan tich goi chat con lai de giam tai.
+- Can ket noi chat de nhan ID that. Module web thay doi/login het han thi
+  bao API chua san sang, khong tu suy doan yeu cau khac de gui.
+- Neu den 01:00 con doi HTTP: ghi unknown-no-response, luu phien va dong
+  Chrome theo lich. Khong danh dau that bai/thanh cong khi chua co ket qua.
+
+XAC MINH BANG ANH VA TU KHOI PHUC
+- Giu nguyen tung byte CA 8 tep xac minh tu DMSOL 1.4.0: captcha-gate.mjs
+  va toan bo captcha/. Khong sua mo hinh, nguong chon anh hay luong khoi phuc.
+- CLI goi createQuietVerification -> createCaptchaGate va createVision.
+  Van goi prepare() truoc khi mo trang, ensure() truoc giai doan nhan.
+- 59:50 dung bo theo doi va yeu cau giai phong mo hinh khi dung xong.
+  Sau phien dong Chrome; lan mo luc 53 tiep theo tao bo theo doi moi.
+- Neu xac minh xuat hien trong 59:50-01:00: khong gui them; sau phien
+  luu trang thai va dong Chrome, xu ly lai khi mo phien tiep theo.
+  Khong bao san sang gia neu trang van bi chan xac minh.
+- Ho tro bang 6 anh va 13 nhom: chuot, bo/trau, ho, tho, meo, rong, ran,
+  ngua, de, khi, ga, cho, heo. Khong dam bao moi loai xac minh.
+- Theo doi /__verify/ va giao dien xac minh tuong thich tren dung mien.
+- Co nhan dien, chon anh, kiem tra bo sung va xac nhan.
+- Co doi bo anh khi chua giai quyet duoc; cho mac dinh 5 giay.
+  Ton trong Retry-After neu may chu gioi han tan suat.
+- Cho trang va anh tai xong. Moi bo chi xac nhan mot lan.
+- Ban tu chon anh thi tam dung tu chon, tranh ghi de thao tac cua ban.
+- Chi coi da qua khi ung dung that tai duoc; HTTP 200 khong du ket luan.
+- Co luong ve link /mobile/, vao chat, ve trang chu, roi ve phong cho.
+- Lan dau tai khoang 156 MB co ban + 434 MB bo sung; sau do dung cache.
+  Cache: %LOCALAPPDATA%\MO5VERIFY\models.
+- Loi tam thoi trong nhan dang/chon anh: cho 5 giay, tai bo anh moi
+  va tu thu lai. Neu da gui xac nhan thi doi phan hoi, khong bam trung.
+- Lua chon anh do cong cu dang lam ma bi loi/khong du o: tu thu lai;
+  lua chon thu cong khac cua ban van duoc giu nguyen.
+- Neu bo nhan dang khoi dong loi: tu thu nap lai sau 5 giay. Neu dang
+  nhan dang thi loi runtime: giai phong bo cu va nap lai truoc khi thu.
+- Neu DLL/tep mo hinh van hong, F5 khong sua duoc runtime. Khong bao
+  da nhan dang khi model chua chay; xem model.error/lastError trong bao cao.
+- Chuan bi mo hinh truoc khi dem 120 giay login. Trong giai doan nhe
+  59:50-01:00 van tam dung nhan dang va nap lai mo hinh nhu ban 1.3.1.
+- KHONG them nhanh tu bam nut Chac chan cua thong bao loi 475.
+
+CAC PHAN KET NOI GIU LAI
+- Theo doi WebSocket/token/lich su, khoi phuc co gioi han.
+- Giam anh/video trang tri; giu tai nguyen redbag/xac minh nhan dien duoc.
+- Loc tin thuong tren cau truc Vuex tuong thich. Trong giai doan nhe,
+  chan them dong thong bao nguoi nhan; giu tin/du lieu redbag.
+- Ngoai giai doan nhe, dong nguoi nhan lai duoc gom theo dot 150 ms.
+- 59:50-01:00: khong chay nhan dang anh, recovery/reload tu dong, do
+  long-task/event-loop hay ghi bao cao dinh ky.
+- Chi giu lang nghe su kien chat_red can thiet cho bo MO5 va theo doi HTTP.
+  Nhan duoc ID thi dung doc chat, gui toi da 5 yeu cau va doi ket qua.
+- Ban nhe KHONG mo PowerShell nen de tang uu tien CPU.
+  Khong ep xung hay tang bang thong. Van chan cua so phu/quang cao.
+- Khoa chong chay trung: private/dmsol.lock. Neu bi tat dot ngot, kiem tra
+  khong con dmsol dang chay truoc khi xu ly khoa cu.
+
+BAO CAO VA KIEM TRA
+- reports/dmsol-*.json: ID, thoi diem nhan su kien/bat dau gui API,
+  request quan sat duoc, HTTP/applicationCode, thoi gian tra ket qua,
+  tinh trang ket noi, xac minh va uu tien CPU.
+- control.mode=live-chat-api; engine=MO5TRONG1-KETNOI-1.1.1; plannedAttempts=5.
+- api.perId=5; api.maximum=5; control.uiOpenClicks=0.
+- api.forwardedCount/admittedCount: so yeu cau that da chuyen tiep/cho phep.
+- requests: tung yeu cau quan sat duoc; api: trang thai dot gui va ID.
+- applicationCode=1 moi danh dau confirmed-success; HTTP 200 chua du.
+- Den 01:00 neu HTTP van cho thi ghi unknown-no-response (chua xac dinh),
+  KHONG ket luan that bai, KHONG tu gui lai. Viec tai lai sau do co the
+  huy cho phan hoi cua yeu cau do; can xem lich su tai khoan de doi chieu.
+- reports/startup-error.json: loi khoi dong.
+- reports/captcha-*.png: luoi anh chan doan neu co.
+- dmsol-1.5.0-verification.json canh ZIP ghi hash CA 8 tep xac minh
+  giu nguyen tu 1.4.0 va nguon bo gui MO5 1.1.1. Bao cao co flowErrors/lastFlowError va model
+  attempts/restarts/nextAttemptAt; khong ghi noi dung loi tuy y hoac mat khau.
+- browserSchedule ghi lich/moc yeu cau va moc Chrome mo thuc te.
+- postRound.closedAt ghi moc Chrome da dong. dmsol-startup-*.json ghi phien
+  chua san sang truoc 59:50.
+- report.quiet ghi moc vao/ra che do nhe. Khong tuyen bo thanh cong
+  chi dua vao nut da bam hoac HTTP 200.
+- Kiem thu trinh duyet mo phong cuc bo, khong gui nhan that len trang dich.
+- Chua kiem thu truc tiep tren Windows VPS hay do ty le vuot xac minh that.
+
+TEP dang-nhap.txt (CUNG THU MUC VOI start.cmd)
+- Dong 1: tai khoan. Dong 2: mat khau.
+- KHONG them username=, password=, dau ngoac hay dau nhay.
+- Vi du minh hoa, hay thay bang tai khoan cua ban:
+  tai_khoan_cua_ban
+  mat_khau_cua_ban
+- ZIP chi chua tep TRONG. Mat khau khong nam trong ma hay ZIP cong khai.
+- Dung UTF-8 (khuyen nghi) hoac Unicode UTF-16 LE cua Notepad Windows.
+- Giu nguyen dau cach va ky tu dac biet trong mat khau. Co the co dong trong
+  o cuoi tep; khong them noi dung khac sau hai dong.
+- Co the tao/sua tep trong luc chuong trinh dang cho login; bam Save.
+  Bo doc kiem tra toi da moi giay CHI trong giai doan cho dang nhap.
+- Khi phien da dang nhap van con hop le, chuong trinh dung phien do truoc.
+- Neu can doi sang tai khoan khac, dang xuat thu cong truoc khi dung tep moi.
+- Tai khoan sai/ket qua chua ro khong gay bam login lien tuc. Sua tep hoac
+  thao tac thu cong neu can. OTP/bieu mau khong ho tro de ban xu ly.
+- Khong tu nhap tren mien khac, trang xac minh hay giai doan 59:50-01:00.
+- Login tu tep duoc dung luc mo Chrome va tai lai phut 59 neu can.
+- report.login chi ghi trang thai/so lan bam; khong ghi tai khoan hay mat khau.
+- dang-nhap.txt duoc luu cuc bo dang van ban thuong: khong gui tep nay hay
+  hai thu muc phien dang nhap cho nguoi khac.
+- Cong cu tai moi se mo Notepad de ban dien hai dong, luu va dong Notepad
+  truoc khi start.cmd bat dau.
+
+SUA NHAN DIEN DANG NHAP 1.2.2
+- Nhan nut mo bang va nut xac nhan dang nhap dang button/a/role/div/span.
+- Ho tro nhan Dang nhap co xuong dong/nhieu khoang trang.
+- Neu co nhieu nut cung ten, uu tien nut thuoc header/navigation, giu gioi
+  han cung ten mien va chi bam mot lan khi da dien thong tin.
+- Ho tro form SPA dung div/span va khong co action/method, khong tu gui
+  GET chua tai khoan/mat khau. Form GET native van khong duoc tu dien.
+- Neu bam mo bang bi chan/timeout, khong danh dau la da mo thanh cong.
+- Hien ro thong bao TU DANG NHAP khi tep thieu/trong/sai dinh dang,
+  khi da mo bang, khi chua nhan dien duoc form va khi dang nhap xong.
+- Bao cao muc login co config, phase, entryOpens, attempts, lastErrorCode;
+  khong chua tai khoan/mat khau hay noi dung loi nhay cam.
+- Da tai hien trong mo phong hai nhanh ban 1.2.0 bo qua nut trang chu:
+  nut span va nhieu nut Dang nhap. Chua xac nhan DOM thuc te tren VPS.
+- Dang nhap khong doi dieu kien chat-ready trong luc popup/router dang
+  chuyen trang. Van doi buoc xac minh ket thuc va kiem tra truc tiep
+  dung mien, dung bieu mau, trang da tai xong truoc khi dien thong tin.
+
+HO TRO VANT FORM VA NHAN NUT THUC TE 1.2.2
+- Them nhan "Click de dang nhap" / "Click để đăng nhập" cho nut xac nhan.
+- Nhan dien Vant Form bang component Vue van-form, phan tu goc va handler
+  onSubmit ngan submit native truoc khi gui qua co che goc cua trang.
+- Khong coi Vant Form khong co method/action la form GET native thong thuong.
+- Van chan form GET native, form khac mien va form thay doi khi dang dien.
+- Neu trang da dien san dung cap thong tin trong dang-nhap.txt, co the bam
+  mot lan de login. Cap thong tin khac ban tu nhap van duoc giu nguyen.
+- Them formDiagnostic: ly do, so o mat khau, so o tai khoan, so nut ung vien,
+  phuong thuc form va co nhan dien Vant hay khong. Khong ghi gia tri o nhap.
+- Kiem thu dung Vue/Vant Form/Field/Button tu public bundle da luu ngay
+  19/11/2026, bao gom thao tac input, validate va submit cua Vant.
+- Chua kiem thu dang nhap that tren VPS Windows voi tai khoan cua ban.
