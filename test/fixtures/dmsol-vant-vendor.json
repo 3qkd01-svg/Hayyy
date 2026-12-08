@@ -1,0 +1,12 @@
+{
+  "source": "experiments/public-assets-nov19/chunk-vendors.e3d940ae.js",
+  "capturedDate": "2026-11-19",
+  "sha256": "00aded467679e4fead23075c455a62be2a674622d7a0ab194aa037370dfa9283",
+  "modules": {
+    "vue": "2b0e",
+    "form": "772a",
+    "field": "565f",
+    "button": "b650"
+  },
+  "purpose": "Reproduce login form recognition without contacting the website"
+}
