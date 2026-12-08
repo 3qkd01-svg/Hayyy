@@ -1,0 +1,11 @@
+node_modules/
+.npm-cache/
+private/
+reports/
+link-login/
+cookie-tai-khoan/
+dang-nhap.txt
+
+.models/
+models/
+captcha/models/
