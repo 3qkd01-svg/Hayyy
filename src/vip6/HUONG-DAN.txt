@@ -1,0 +1,83 @@
+VIP6 0.1.0 - CHAY LIEN TUC, BAM UI MOT LAN MOI RED ID
+
+CHAY
+- start.cmd: mo Chrome ngay va chay lien tuc, khong co moc gio co dinh.
+- mo-chrome.cmd: Chrome rieng de ban su dung; khong tu bam/khong chay chu ky.
+- STOP-TAT-CA.cmd: dung cac phien VIP6 va Chrome cua VIP6 nhan dien duoc.
+  Enter trong cua so lenh la cach dung thong thuong: luu phien roi dong.
+- Google Chrome Windows x64 can duoc cai san. Khung NOI DUNG 500x1200.
+- Nhap link HTTPS hoac Enter de giu link da luu/mac dinh:
+  https://ptmrohg0.vipkking6.com/mobile/?platfrom=app&device=native#/chatRoom
+
+DANG NHAP
+- dang-nhap.txt: dong1 tai khoan, dong2 mat khau. ZIP chi chua tep trong.
+- Dung Notepad, luu UTF8 hoac Unicode UTF16LE. Khong them ten truong/dau nhay.
+- Khoi phuc phien hop le truoc. Neu can login, tu mo/dien/bam Dang nhap mot
+  lan khi nhan dien duoc form. Ban co the tu nhap neu thieu tep/OTP/form khac.
+- Moi dot cho login120 giay; het han van giu Chrome va theo doi tiep.
+- link-login/link.json: link APP da luu. cookie-tai-khoan/session.json:
+  cookie va localStorage dung origin. Tu luu moi15 giay va khi dung bang Enter.
+- Phien cua ten mien DMSOL cu khong duoc tu ap sang ten mien VIP6 moi.
+- Bo cai chi chep dang-nhap.txt/link/phien tu BAN VIP6 gan nhat tren Desktop.
+  Khong sao chep phien hay tai khoan tu ban DMSOL khac mien.
+
+LUONG LIEN TUC
+1. Dang nhap xong thi vao #/chatRoom.
+2. Moi200ms doc red ID THAT dang co tren widget redbag ben ria trang.
+   Day la QUET UI CUC BO, khong gui yeu cau HTTP de do ID.
+3. ID moi du dieu kien -> luu luot thu -> bam widget MOT lan -> cho nut Mo
+   dung ID hien va duoc trang cho phep -> bam Mo MOT lan -> ghi phan hoi.
+4. ID da thu duoc nho qua cac lan khoi dong. Neu da bam/timeout, khong
+   tu lap lai cung ID. Khong du doan ID va khong co dot gui5 API truc tiep.
+5. Sau120 giay o chat: ve TRANG CHU #/ -> doi2 giay -> vao #/chatRoom.
+   Lap lai lien tuc. Khong cho moc11/13/15/17/19/21 hay bat ky gio phat nao.
+6. Dang doi Mo/phan hoi thi hoan chuyen trang chu de tranh huy yeu cau.
+   Cho nut Mo toi da10 giay; sau Mo cho phan hoi toi da30 giay. Sau do ghi
+   ket qua chua xac dinh neu can va tiep tuc chu ky, khong tu gui lai.
+- Chi bam khi red ID hop le, widget hien that va modal van DUNG ID.
+- Ton trong nut bi khoa/trang dang Mo; khong ep mo khoa rbIsOpening.
+- Bo qua bao co dieu kien nap/cuoc the hien trong du lieu limit cua trang.
+- Phan hoi HTTP429/code1049: tam dung bam theo Retry-After/toi thieu60 giay.
+  Van doc UI, khong tao dot yeu cau moi trong thoi gian cho.
+- 200ms la chu ky muc tieu; neu trang/VPS bi treo thi khong cam ket du200ms.
+
+TAI TRANG DAY DU
+- Da BO bo giam tai, loc chat, loc anh/video, CDP Fetch va bo gui API goc.
+- Khong cai context.route, serviceWorkers:block, chan popup hay gioi han CPU.
+- Chi quan sat thu dong yeu cau do CHINH nut Mo cua trang gui de ghi ket qua.
+- Khong co mo hinh nhan dang anh, onnxruntime, sharp, transformers hay thu muc captcha/.
+  Khong tai 156/434MB mo hinh, khong yeu cau runtime suy luan.
+- Gap /__verify/, giao dien xac minh hoac475: tam dung bam va chu ky.
+  Ban xu ly truc tiep tren Chrome; khi tai lai ung dung hop le thi tiep tuc.
+  Khong tu chon anh, F5 doi anh hay chuyen mien de ne buoc xac minh.
+- Trang sang mien khac: tam dung, khong tu dien tai khoan tren mien do.
+
+BAO CAO
+- reports/vip6-run-*.json: cau hinh, so chu ky, so luot bam, trang thai trang,
+  luu phien va nhat ky ngan. Khong ghi tai khoan/mat khau/cookie vao bao cao.
+- reports/vip6-<lan-chay>-<red-id>.json: thoi diem thay ID, bam widget, bam Mo,
+  HTTP, applicationCode va thoi gian phan hoi quan sat duoc.
+- Chi applicationCode=1 moi danh dau confirmed-success. HTTP200 chua du.
+- Khong co/khong doc duoc phan hoi: unknown-no-response, khong tu ket luan
+  that bai hay tu gui lai. Kiem tra lich su tai khoan neu can doi chieu.
+- reports/startup-error.json: loi khoi dong. private/ids-*.json: ID da thu.
+- private/vip6.lock: khoa chong hai VIP6 ghi cung phien. Tu don neu PID cu
+  da thoat; tien trinh con song thi bao PID, khong xoa khoa dang dung.
+
+STOP
+- STOP-TAT-CA.cmd dung Node entry thuoc package vip6 va Chrome co marker VIP6.
+- Giu cac tep link/cookie/dang-nhap da luu. Dung cuong buc co the mat thay
+  doi chua luu trong15 giay cuoi; Enter tot hon neu muon luu truoc khi dong.
+- Neu khong du quyen dung tien trinh: Run as administrator.
+- Khong dung cac ban DMSOL khac hay Chrome khong thuoc VIP6.
+
+CAI DAT
+- Node22.21.1/npm day du dung chung trong %LOCALAPPDATA%/MO5Runtime.
+- Neu thieu/hong: tai ZIP Node chinh thuc va kiem tra SHA256/2313 tep.
+- Thu vien duy nhat la playwright-core1.63.0, da khoa phien ban.
+- Khong dong goi mat khau/cookie/bao cao va khong sua cac ban cu.
+- Da kiem thu mo phong cuc bo; chua chay nhan that tren Windows VPS hay
+  xac nhan component cua trang VIP6 thuc te trong phien da dang nhap.
+- Yeu cau doc trang cong khai tu Cloud lan nay nhan HTTP403; chua xac
+  nhan truy cap/nhan that tren VPS cua ban. Co the nhap link HTTPS khac
+  neu trang da doi mien, nhung can dung cung giao dien widget duoc ho tro.
