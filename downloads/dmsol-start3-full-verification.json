@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "build": "dmsol-start3-full",
+  "zipSHA256": "bfa10122e3b5adf7ab30921b3d2a9383b61e6ff4b2a8614d62c8c46f989f51fc",
+  "files": 67,
+  "requiresPreviousInstall": false,
+  "entry": "dmsol/start3.cmd",
+  "oldLaunchersUnchanged": true,
+  "oldVerificationFilesUnchanged": true,
+  "relativeImportsComplete": true,
+  "emptyAccountTemplate": true,
+  "containsUserSessions": false,
+  "chromiumBundled": false,
+  "nodeSetupIncluded": true,
+  "applicationDependencyLockIncluded": true,
+  "browserState": "New nonpersistent context each slot; no session restore/write.",
+  "tests": {
+    "simulationTestsPassed": 36,
+    "realWindowsTested": false
+  }
+}
