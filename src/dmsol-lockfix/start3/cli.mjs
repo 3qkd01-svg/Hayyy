@@ -81,7 +81,7 @@ export async function run({base = root, io, launch = options => chromium.launch(
     void rl.question('Nhan Enter de DUNG START3: ').then(stop).catch(stop);
     const modelDirectory = process.platform === 'win32' && process.env.LOCALAPPDATA ?
       join(process.env.LOCALAPPDATA, 'MO5VERIFY', 'models', 'clip-6b7c523703ae') : join(base, '.models', 'base');
-    console.log('START3: Chrome 500x1200; 11/13/15/17/19/21 gio Ha Noi; toi da 3 API/cung red ID that.');
+    console.log('START3: Chrome 500x1200; 11/13/15/17/19/21 gio Ha Noi; toi da 10 API/cung red ID that.');
     console.log('Mo phut 48; F5 loto48 luc 55:00 va 59:20; vao chat 59:50; dong sau phut 01.');
     console.log('Moi phien la Chrome moi; dang nhap tu dang-nhap.txt. Dong phien de huy cookie/du lieu phien.');
     console.log('Luot kiem tra dau di qua phut 49 se tiep tuc thanh phien that trong cung Chrome.');

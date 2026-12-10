@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "build": "dmsol-start3-api10-full",
+  "zipSHA256": "75641a6dde465474a80bf218bc9527e8e8dab56c72f172438d7f6bb64a5579d4",
+  "files": 70,
+  "requiresPreviousInstall": false,
+  "entry": "dmsol/start3.cmd",
+  "claimSource": "verified-live-chat-websocket",
+  "requestsPerId": 10,
+  "batchesPerSlot": 1,
+  "scheduleUnchanged": true,
+  "startAndStart2Unchanged": true,
+  "oldVerificationFilesUnchanged": true,
+  "relativeImportsComplete": true,
+  "emptyAccountTemplate": true,
+  "containsUserSessions": false,
+  "tests": {
+    "simulationPassed": 24,
+    "realWindowsTested": false
+  }
+}

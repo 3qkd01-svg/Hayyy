@@ -30,7 +30,7 @@ export function installNativeBurst({key,origin}){
   proto.send=function(...args){
     if(selected.get(this)){
       let id;try{id=String(JSON.parse(args[0]).red_id);}catch{}
-      const allowed=permit>0&&plan&&Date.now()>=plan.startAt&&Date.now()<plan.latestAt&&plan.ids.includes(id)&&(counts.get(id)??0)<3;
+      const allowed=permit>0&&plan&&Date.now()>=plan.startAt&&Date.now()<plan.latestAt&&plan.ids.includes(id)&&(counts.get(id)??0)<10;
       if(!allowed){blocked++;if(plan&&!plan.ids.includes(id))mismatched++;try{this.abort();}catch{}throw new DOMException('start3 unplanned claim blocked','InvalidStateError');}
       counts.set(id,(counts.get(id)??0)+1);
     }
@@ -46,7 +46,7 @@ export function installNativeBurst({key,origin}){
         ids.some(id=>typeof id!=='string'||!/^[1-9]\d{0,39}$/.test(id))||!Number.isSafeInteger(startAt)||!Number.isSafeInteger(latestAt)||
         Date.now()<startAt||Date.now()>=latestAt)return {state:'skipped',reason:'invalid-or-replayed-plan'};
       completed.add(epoch);plan={ids,startAt,latestAt};counts.clear();blocked=0;mismatched=0;
-      const results=await Promise.all(ids.flatMap(id=>Array.from({length:3},async()=>{
+      const results=await Promise.all(ids.flatMap(id=>Array.from({length:10},async()=>{
         let value=id;if(redIdType==='number'){value=Number(id);if(!Number.isSafeInteger(value))return {id,state:'unsafe-numeric-id'};}
         inFlight++;
         try{

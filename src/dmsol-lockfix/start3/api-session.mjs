@@ -6,7 +6,7 @@ import {createScheduledReload} from '../legacy/scheduled-reload.mjs';
 import {within,waitForLogin} from '../legacy/startup-link120.mjs';
 import {readBusinessResult,parseRetryAfter} from '../legacy/request-health.mjs';
 
-// Start3 uses its own three-request dispatcher and the existing forward-once transport.
+// Start3 uses its own ten-request dispatcher and the existing forward-once transport.
 export function createSession(context,page,origin,options={}){
   return createBaseSession(context,page,origin,{...options,uiOnly:false,minimal:true});
 }
@@ -18,13 +18,13 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
   const {context,page,origin,burstKey}=session,records=new Map();
   const transportBefore={...session.browserPolicy.stats},socketsBefore={...session.socketStats};
   const enterAt=startAt-leadMs;
-  let selected=null,dispatching=false,finished=false,finalized=false,stopReason=null,preparationDone=false;
+  let selected=null,dispatching=false,finished=false,finalized=false,stopReason=null,preparationDone=false,successNotified=false;
   const report={version:1,build:'dmsol-start3',release:'1.7.2',startedAt:new Date().toISOString(),
     window:{startAt,endAt,enterChatAt:enterAt},
-    control:{mode:'live-chat-api',engine:'START3-NATIVE-3',plannedAttempts:3,maximumEnvelopes:1,uiOpenClicks:0},
+    control:{mode:'live-chat-api',engine:'START3-NATIVE-10',plannedAttempts:10,maximumEnvelopes:1,uiOpenClicks:0},
     observation:null,idValidation:{source:'live-chat-websocket',sourceVerified:false,observedId:null,
       checkedBeforeSend:true,matchingRequests:0,blockedMismatches:0,allSentIdsMatch:null},
-    api:{ids:[],perId:3,maximum:3,state:'waiting-event',forwardedCount:0,forwardingStartedAt:null,eventToFirstForwardMs:null},
+    api:{ids:[],perId:10,maximum:10,state:'waiting-event',forwardedCount:0,forwardingStartedAt:null,eventToFirstForwardMs:null},
     requests:[],navigation:[],admittedCount:0,blockedClaims:0,
     ignoredEvents:{noLiveFrame:0,invalidId:0,knownId:0,ineligible:0},
     rateLimit:{detected:false,until:null},outcome:'not-attempted'};
@@ -44,7 +44,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     if(!reserved){report.api.state='already-reserved';stopReason='round-or-id-already-dispatched';return;}
     if(stopped()||Date.now()>=endAt){report.api.state='expired-before-dispatch';return;}
     knownIds.add(id);dispatching=true;report.api.state='dispatching';report.api.startedAt=new Date().toISOString();
-    log('START3 ID '+id+': gui dong thoi toi da 3 API.');
+    log('START3 ID '+id+': gui dong thoi toi da 10 API.');
     const result=await within(page.evaluate(({key,plan})=>window[key]?.dispatch(plan)??
       {state:'unavailable',reason:'guard-not-installed'},
       {key:burstKey,plan:{epoch:origin+':'+startAt,ids:[id],startAt,latestAt:endAt,redIdType:typeof data.red_id}}),
@@ -70,7 +70,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
       const okay=dispatching&&!stopped()&&(!session.captcha||session.captcha.safe())&&
         Date.now()>=startAt&&Date.now()<endAt&&Date.now()>=(session.claimBackoffUntil??0)&&
         request.method()==='POST'&&new URL(request.url()).origin===origin&&new URL(page.url()).origin===origin&&
-        request.frame()===page.mainFrame()&&report.admittedCount<3;
+        request.frame()===page.mainFrame()&&report.admittedCount<10;
       if(!okay){report.blockedClaims++;return false;}report.admittedCount++;return true;
     },
     event(data){
@@ -94,7 +94,7 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
     catch{return false;}
   };
   const onRequest=request=>{
-    if(finalized||!dispatching||!isClaim(request)||records.size>=3)return;
+    if(finalized||!dispatching||!isClaim(request)||records.size>=10)return;
     let id;try{id=redId(JSON.parse(request.postData()??'{}').red_id);}catch{return;}if(id!==selected)return;
     let settle;const completed=new Promise(resolve=>{settle=resolve;});
     const row={number:records.size+1,redId:id,sentAt:new Date().toISOString(),eventToRequestMs:Date.now()-report.observation.observedAt,
@@ -114,7 +114,14 @@ export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_
       try{const response=await request.response();result=Number(response.headers()['content-length']??0)>524288?
         {bodyState:'too-large'}:readBusinessResult(await response.body());}
       catch{result={bodyState:'unavailable'};}
-      if(!finalized){Object.assign(record.row,result);if(result.applicationCode===1049||result.noticeCategory==='rate-limit')limit();}
+      if(!finalized){
+        Object.assign(record.row,result);
+        if(result.applicationCode===1&&!successNotified){
+          successNotified=true;report.outcome='confirmed-success';
+          log('START3 THANH CONG: ID '+record.row.redId+'; applicationCode=1.');
+        }
+        if(result.applicationCode===1049||result.noticeCategory==='rate-limit')limit();
+      }
     })().finally(record.settle);
   };
   const onFailed=request=>{

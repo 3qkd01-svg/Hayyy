@@ -68,7 +68,7 @@ test('Start3 opening timer waits for48 and does not launch after cancellation', 
   assert.equal((await waitForBrowserOpen({startAt: slot, now: () => now, cancelled: () => true})).state, 'stopped');
 });
 
-test('Start3 reloads twice, then forwards only three requests for one actual live ID', {timeout: 15000}, async t => {
+test('Start3 reloads twice, then forwards only ten requests for one actual live ID', {timeout: 15000}, async t => {
   const setTime = fakeClock(t, slot - 5000);
   const offset = Date.now() - new Date().getTime();
   const f = await fixture({sessionFactory: createSession, nativeApi: true, clockOffset: offset,
@@ -80,18 +80,21 @@ test('Start3 reloads twice, then forwards only three requests for one actual liv
   await f.page.waitForFunction(() => location.hash === '#/chatRoom', null, {timeout: 6500});
   while (Date.now() < slot + 50) await delay(20);
   f.emit(27001);
-  await f.page.waitForFunction(() => window.nativeRequests.length === 3 && window.nativeRequests.every(r => r.readyState === 4), null, {timeout: 4000});
+  await f.page.waitForFunction(() => window.nativeRequests.length === 10 && window.nativeRequests.every(r => r.readyState === 4), null, {timeout: 4000});
   f.emit(27001); f.emit(27002);
   await delay(100);
-  assert.equal(f.claims.length, 3);
-  assert.deepEqual(f.claims.map(item => item.id), ['27001', '27001', '27001']);
+  assert.equal(f.claims.length, 10);
+  assert.deepEqual(f.claims.map(item => item.id), Array(10).fill('27001'));
   assert.deepEqual(reservations, [[slot, '27001']]);
   setTime(slot + 60000);
   const report = await pending;
-  assert.equal(report.api.maximum, 3);
-  assert.equal(report.admittedCount, 3);
-  assert.equal(report.api.forwardedCount, 3);
+  assert.equal(report.api.maximum, 10);
+  assert.equal(report.control.engine, 'START3-NATIVE-10');
+  assert.equal(report.control.plannedAttempts, 10);
+  assert.equal(report.admittedCount, 10);
+  assert.equal(report.api.forwardedCount, 10);
   assert.equal(report.outcome, 'confirmed-success');
+  assert.equal(report.requests.filter(row => row.applicationCode === 1).length, 1);
   assert.equal(report.idValidation.allSentIdsMatch, true);
   assert.equal(report.quiet.periodicDiagnostics, false);
   assert.deepEqual(report.preRunReload.reloads.map(row => row.state), ['reloaded', 'reloaded']);
@@ -108,7 +111,7 @@ test('Start3 HTTP200 without application code1 is not marked successful', {timeo
   await f.page.waitForFunction(() => location.hash === '#/chatRoom', null, {timeout: 5000});
   while (Date.now() < slot + 50) await delay(20);
   f.emit(27003);
-  await f.page.waitForFunction(() => window.nativeRequests.length === 3 && window.nativeRequests.every(r => r.readyState === 4), null, {timeout: 4000});
+  await f.page.waitForFunction(() => window.nativeRequests.length === 10 && window.nativeRequests.every(r => r.readyState === 4), null, {timeout: 4000});
   setTime(slot + 60000);
   const report = await pending;
   assert.equal(report.outcome, 'not-confirmed');
@@ -116,6 +119,63 @@ test('Start3 HTTP200 without application code1 is not marked successful', {timeo
   assert.ok(report.requests.every(row => row.httpStatus === 200));
   assert.deepEqual(report.preRunReload.reloads.map(row => row.state), ['skipped-missed', 'skipped-missed']);
   assert.equal(f.documents, 1);
+});
+
+test('Start3 dispatches at most ten concurrently and does not repeat a rate-limited batch', {timeout: 15000}, async t => {
+  const setTime = fakeClock(t, slot - 3500);
+  const f = await fixture({sessionFactory: createSession, nativeApi: true,
+    clockOffset: Date.now() - new Date().getTime(), responseMs: 450,
+    replyCodes: [...Array(9).fill(1049), 1010]});
+  t.after(() => f.close());
+  const reserved = [];
+  const pending = runRound(f.session, {startAt: slot, endAt: slot + 60000, leadMs: 300, pollMs: 25, log() {},
+    reserve: async (...args) => { reserved.push(args); return true; }});
+  await f.page.waitForFunction(() => location.hash === '#/chatRoom', null, {timeout: 5000});
+  while (Date.now() < slot + 50) await delay(20);
+  f.emit(27004);
+  await f.page.waitForFunction(() => window.nativeRequests.length === 10, null, {timeout: 4000});
+  f.emit(27004); f.emit(27005);
+  await f.page.waitForFunction(() => window.nativeRequests.every(r => r.readyState === 4), null, {timeout: 4000});
+  await delay(100);
+  assert.equal(f.claims.length, 10);
+  assert.deepEqual(f.claims.map(row => row.id), Array(10).fill('27004'));
+  assert.deepEqual(reserved, [[slot, '27004']]);
+  setTime(slot + 60000);
+  const report = await pending;
+  assert.equal(report.admittedCount, 10);
+  assert.equal(report.api.forwardedCount, 10);
+  assert.equal(report.requests.length, 10);
+  assert.equal(report.rateLimit.detected, true);
+  assert.equal(report.outcome, 'rate-limited');
+  assert.deepEqual(report.successfulIds, []);
+  const firstResponse = Math.min(...report.requests.map(row => Date.parse(row.sentAt) + row.responseMs));
+  assert.ok(report.requests.every(row => Date.parse(row.sentAt) < firstResponse),
+    'All ten requests should start before any reply is received');
+});
+
+test('one code1 wins over nine rate-limit replies and reports success before the window closes', {timeout: 15000}, async t => {
+  const setTime = fakeClock(t, slot - 3500), logs = [];
+  const f = await fixture({sessionFactory: createSession, nativeApi: true,
+    clockOffset: Date.now() - new Date().getTime(),
+    replyCodes: [...Array(9).fill(1049), 1], replyDelays: [...Array(9).fill(120), 450]});
+  t.after(() => f.close());
+  const pending = runRound(f.session, {startAt: slot, endAt: slot + 60000, leadMs: 300, pollMs: 25,
+    log: message => logs.push(message)});
+  await f.page.waitForFunction(() => location.hash === '#/chatRoom', null, {timeout: 5000});
+  while (Date.now() < slot + 50) await delay(20);
+  f.emit(27006);
+  await f.page.waitForFunction(() => window.nativeRequests.length === 10 && window.nativeRequests.every(r => r.readyState === 4), null, {timeout: 4000});
+  const logDeadline = performance.now() + 2000;
+  while (!logs.some(line => line.includes('THANH CONG')) && performance.now() < logDeadline) await delay(10);
+  assert.equal(logs.filter(line => line.includes('THANH CONG')).length, 1);
+  assert.ok(Date.now() < slot + 60000);
+  assert.equal(f.claims.length, 10);
+  setTime(slot + 60000);
+  const report = await pending;
+  assert.equal(report.rateLimit.detected, true);
+  assert.equal(report.requests.filter(row => row.applicationCode === 1).length, 1);
+  assert.equal(report.outcome, 'confirmed-success');
+  assert.deepEqual(report.successfulIds, ['27006']);
 });
 
 test('Start3 logs in again for each fresh context and leaves old-mode files intact', {timeout: 22000}, async t => {
