@@ -29,5 +29,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-"%MO5_NODE%" "%~dp0cli.mjs" --eight-minute-round --hourly-start2
+"%MO5_NODE%" "%~dp0cli.mjs" --eight-minute-round --hourly-start2 --start2-ui
 pause

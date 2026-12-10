@@ -7,7 +7,7 @@ import {within} from './legacy/startup-link120.mjs';
 export function createQuietVerification(options, {gateFactory = createCaptchaGate} = {}) {
   const {page, origin, waitingUrl, signal, classifierFactory} = options;
   const jobs = new Set(), routes = applicationUrls(waitingUrl);
-  let mode = 'active', gate, generation, proof = null, last = null, modelState;
+  let mode = 'active', gate, generation, proof = null, last = null, modelState, navigationEpoch = 0, applicationCheck;
   const documentKey = () => { try { const u = new URL(page.url()); return u.origin + u.pathname + u.search; } catch { return null; } };
   function spawn() {
     generation = new AbortController();
@@ -33,7 +33,7 @@ export function createQuietVerification(options, {gateFactory = createCaptchaGat
     jobs.add(job);
   }
   function invalidate(request) {
-    try { if (mode === 'quiet' && request.resourceType() === 'document' && request.frame() === page.mainFrame()) proof = null; } catch {}
+    try { if (mode === 'quiet' && request.resourceType() === 'document' && request.frame() === page.mainFrame()) { proof = null; navigationEpoch++; } } catch {}
   }
   const api = {
     prepare: () => mode === 'active' ? gate.prepare() : Promise.resolve(false),
@@ -44,6 +44,26 @@ export function createQuietVerification(options, {gateFactory = createCaptchaGat
         onApplicationPath(page.url(), routes.waiting);
     },
     busy: () => mode === 'active' ? gate.busy() : !api.safe(),
+    async confirmLoadedApplication() {
+      if (mode !== 'quiet' || signal?.aborted || page.isClosed()) return false;
+      if (!applicationCheck) {
+        const epoch = navigationEpoch, document = documentKey();
+        applicationCheck = page.evaluate(({origin, pathname}) => {
+          const normalize = value => value.replace(/\/{2,}/g, '/').replace(/\/?$/, '/');
+          const visible = element => !!element?.getClientRects().length && getComputedStyle(element).visibility !== 'hidden';
+          const challenge = location.pathname.startsWith('/__verify/') ||
+            visible(document.querySelector('#submit-btn')) && document.querySelectorAll('.imgs-container .img-wrapper').length === 6 ||
+            [...document.querySelectorAll('.g-recaptcha,.h-captcha,[data-sitekey],iframe[src*="captcha"]')].some(visible);
+          const root = document.querySelector('#app')?.__vue__;
+          return location.origin === origin && normalize(location.pathname) === normalize(pathname) && !challenge &&
+            document.readyState === 'complete' && !!root && [true, 1].includes(root.$store?.getters?.['user/loginStatus']);
+        }, {origin, pathname: new URL(routes.waiting).pathname}).then(ready => {
+          if (ready && mode === 'quiet' && epoch === navigationEpoch && document === documentKey()) proof = document;
+          return ready && api.safe();
+        }).catch(() => false).finally(() => { applicationCheck = null; });
+      }
+      return within(applicationCheck, 1000, false);
+    },
     async ensure(settings) {
       if (mode === 'active') return gate.ensure(settings);
       if (api.safe()) return true;

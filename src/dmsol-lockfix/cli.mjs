@@ -19,6 +19,7 @@ import {registerFileLogin} from './file-login.mjs';
 import {browserOpenAt,waitForBrowserOpen,prepareVisionAssets} from './launch-schedule.mjs';
 import {chatThenWaiting,createStepRecorder,runStartupTrial,visitApplicationRoute,visitChat} from './preparation.mjs';
 import {createHourlySchedule} from './hourly-schedule.mjs';
+import {createSession as createStart2Session, runRound as runStart2Round} from './start2-ui-session.mjs';
 
 const root=fileURLToPath(new URL('./',import.meta.url));
 export const DEFAULT_LINK='https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48';
@@ -42,7 +43,10 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
   openImmediately=process.env.DMSOL_OPEN_NOW==='1',startupTrial=process.env.DMSOL_SKIP_TRIAL!=='1',
   trialRunner=runStartupTrial,trialGapMs=2000,trialTimeoutMs=900000,
   eightMinuteRound=process.argv.includes('--eight-minute-round'),
-  hourlySchedule=process.argv.includes('--hourly-start2')}={}){
+  hourlySchedule=process.argv.includes('--hourly-start2'),
+  start2Ui=process.argv.includes('--start2-ui')}={}){
+  if(start2Ui&&roundRunner===runRound)roundRunner=runStart2Round;
+  const sessionFactory=start2Ui?createStart2Session:createSession;
   const roundMinutes=hourlySchedule||eightMinuteRound?8:1;
   const hourly=hourlySchedule?createHourlySchedule():null;
   const openingAt=hourly?hourly.openAt:browserOpenAt;
@@ -86,7 +90,8 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     await mkdir(join(base,'reports'),{recursive:true,mode:0o700});
     const modelDirectory=process.platform==='win32'&&process.env.LOCALAPPDATA?
       join(process.env.LOCALAPPDATA,'MO5VERIFY','models','clip-6b7c523703ae'):join(base,'.models','base');
-    console.log('DMSOL 1.7.2: Chrome 500x1200; bo MO5 1.1.1 gui toi da 5 API/cung ID.');
+    console.log(start2Ui?'START2: Chrome 500x1200; bam bieu tuong va nut Mo mot lan; F5 loto48 moi45 giay khi chua co bao.':
+      'DMSOL 1.7.2: Chrome 500x1200; bo MO5 1.1.1 gui toi da 5 API/cung ID.');
     console.log('HH:'+(hourly?'50':'53')+':00 mo /__verify/check tren mien da luu -> xac minh/login -> chat -> loto48.');
     console.log('HH:59:00 F5 tai loto48; HH:59:50 vao chat.');
     console.log((hourly?'50':'53')+':00 sau xac minh/login: vao chat mot lan roi tro ve loto48 neu chua den 59:50.');
@@ -140,7 +145,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
         try{context=await browser.newContext({...settings,...(stored?{storageState:stored}:{})});}
         catch(error){if(!stored)throw error;console.log('Phien luu khong nap duoc; se dang nhap lai.');context=await browser.newContext(settings);}
         stage='browser-page';const page=await context.newPage();
-        stage='browser-session';session=await createSession(context,page,origin,{targetUrl:target});const live=session;
+        stage='browser-session';session=await sessionFactory(context,page,origin,{targetUrl:target});const live=session;
         live.hourlySchedule=hourlySchedule;
         persistence=createLoginPersistence({root:base,context,page,target,restoreStatus:stored?'loaded':currentSaved.status});live.persistence=persistence;
         cpu=await createCpuBoost({browser,enabled:false});live.cpuBoost=cpu;live.loginCutoffAt=loginDeadline;
