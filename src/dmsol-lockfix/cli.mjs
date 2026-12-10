@@ -249,8 +249,10 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
   return failure?{ok:false,error:failure}:{ok:true};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
-  const result=process.argv.includes('--start3')
-    ?await (await import('./start3/cli.mjs')).run({base:root})
-    :await run();
+  const result=process.argv.includes('--start4')
+    ?await (await import('./start4/cli.mjs')).run({base:root})
+    :process.argv.includes('--start3')
+      ?await (await import('./start3/cli.mjs')).run({base:root})
+      :await run();
   if(!result?.ok)process.exitCode=1;
 }

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "build": "dmsol-start4-full",
+  "zipSHA256": "092534d08485e6508f2b2babee43d9345688e0a5bc55785d1596c9104fb3d1b1",
+  "files": 75,
+  "requiresPreviousInstall": false,
+  "entry": "dmsol/start4.cmd",
+  "initialNavigation": "saved application /mobile/ lottery/48",
+  "opensVerifyInitially": false,
+  "requestsPerId": 10,
+  "batchesPerSlot": 1,
+  "proxyConfiguration": "proxy.txt",
+  "start3SourceUnchanged": true,
+  "nativeClaimEngineUnchanged": true,
+  "oldVerificationFilesUnchanged": true,
+  "relativeImportsComplete": true,
+  "emptyAccountAndProxyTemplates": true,
+  "containsUserSessions": false,
+  "tests": {
+    "localPassed": 42,
+    "realWindowsTested": false
+  }
+}
