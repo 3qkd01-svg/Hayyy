@@ -47,7 +47,7 @@ manifest = {
                  'browserLeadMs': 600000, 'reloadLeadMs': 60000, 'chatLeadMs': 10000,
                  'roundMinutes': 8, 'stopHour': 22, 'stopMinute': 10,
                  'resumeCurrentSlot': True, 'trialOnlyOutsideActiveWindow': True},
-    'tests': {'simulationPassed': 17, 'realWindowsTested': False},
+    'tests': {'simulationPassed': 19, 'realWindowsTested': False},
 }
 target.with_name('dmsol-start2-hourly-1.7.2-verification.json').write_text(json.dumps(manifest, indent=2) + '\n')
 print(json.dumps({'path': str(target), 'bytes': target.stat().st_size, 'sha256': digest, 'files': len(files)}))

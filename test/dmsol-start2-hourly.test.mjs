@@ -4,6 +4,8 @@ import {mkdtemp, writeFile, readFile, readdir, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {chromium} from 'playwright-core';
+import {createInterface} from 'node:readline/promises';
+import {PassThrough} from 'node:stream';
 import {createHourlySchedule} from '../src/dmsol-lockfix/hourly-schedule.mjs';
 import {checkSlot, openLedger} from '../src/dmsol-lockfix/core.mjs';
 import {run} from '../src/dmsol-lockfix/cli.mjs';
@@ -60,7 +62,7 @@ test('even-hour reservations persist and remain readable by the original schedul
   assert.equal(await original.reserve(at('13:00:00'), '12347'), true);
 });
 
-async function browserRun(t, {clock, trial, trialInterrupted = false}) {
+async function browserRun(t, {clock, trial, trialInterrupted = false, expectedRounds = 1}) {
   const base = await mkdtemp(join(tmpdir(), 'dmsol-hourly-cli-'));
   t.after(() => rm(base, {recursive: true, force: true}));
   const realNow = Date.now;
@@ -105,6 +107,10 @@ async function browserRun(t, {clock, trial, trialInterrupted = false}) {
     },
     trialRunner: async (session, {deadlineAt}) => {
       trials++;
+      if(clock==='22:09:00'){
+        assert.equal(deadlineAt,at('22:10:00'));
+        setTime(at('22:10:00'));
+      }
       if (trialInterrupted) {
         assert.equal(deadlineAt, at('18:50:00'));
         setTime(at('18:50:01'));
@@ -125,9 +131,10 @@ async function browserRun(t, {clock, trial, trialInterrupted = false}) {
   });
   assert.equal(result.ok, true, logs.join('\n'));
   assert.equal(trials, trial ? 1 : 0, logs.join('\n'));
-  assert.equal(rounds.length, 1);
+  assert.equal(rounds.length, expectedRounds);
   assert.ok(browsers.every(browser => !browser.isConnected()));
   const files = await readdir(join(base, 'reports'));
+  if(!expectedRounds){assert.ok(files.some(file=>file.startsWith('dmsol-trial-')));return;}
   const name = files.find(file => /^dmsol-\d+-\d+\.json$/.test(file));
   const report = JSON.parse(await readFile(join(base, 'reports', name), 'utf8'));
   assert.equal(report.scheduleMode, 'hourly-50');
@@ -150,6 +157,10 @@ test('an off-window trial completes and closes before the next hourly preparatio
 test('a trial crossing minute fifty is closed and the current slot still runs', {timeout: 15000}, async t => {
   const round = await browserRun(t, {clock: '18:49:30', trial: true, trialInterrupted: true});
   assert.equal(round.startAt, at('19:00:00'));
+});
+
+test('a first launch at 22:09 can finish its off-window check before the 22:10 cutoff', {timeout: 15000}, async t => {
+  await browserRun(t, {clock: '22:09:00', trial: true, expectedRounds: 0});
 });
 
 test('the final 22h slot accepts a real chat event through the normal API round', {timeout: 12000}, async t => {
@@ -175,6 +186,23 @@ test('after 22:10 the hourly program exits without opening a new day or starting
     io: {question() { assert.fail('No configuration prompt after day end'); }, close() {}},
     launch() { assert.fail('No browser after day end'); },
     assetPreparer() { assert.fail('No model preparation after day end'); },
+  });
+  assert.equal(result.ok, true);
+});
+
+test('the 22:10 cutoff also cancels a pending link prompt', {timeout: 5000}, async t => {
+  const base = await mkdtemp(join(tmpdir(), 'dmsol-hourly-prompt-'));
+  t.after(() => rm(base, {recursive: true, force: true}));
+  let now = at('22:09:00');
+  t.mock.method(Date, 'now', () => now);
+  const input = new PassThrough(), output = new PassThrough();
+  const io = createInterface({input, output});
+  t.after(() => {io.close(); input.destroy(); output.destroy();});
+  const timer = setTimeout(() => {now = at('22:10:00');}, 50);
+  t.after(() => clearTimeout(timer));
+  const result = await run({base, hourlySchedule: true, io,
+    launch() { assert.fail('A browser must not open while waiting for the link'); },
+    assetPreparer() { assert.fail('Model preparation must not start while waiting for the link'); },
   });
   assert.equal(result.ok, true);
 });

@@ -78,7 +78,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     }
     release=await acquireLock(join(base,'private'),'dmsol-scheduler',{mode:'scheduler'});
     const saved=await loadSavedLogin(base),suggested=saved.url??DEFAULT_LINK;
-    const entered=await rl.question('Link HTTPS (Enter de giu '+suggested+'): ');
+    const entered=await rl.question('Link HTTPS (Enter de giu '+suggested+'): ',hourly?{signal}:undefined);
     const link=new URL(normalizeTargetUrl(entered,suggested));link.hash=WAITING_HASH;
     const routes=applicationUrls(link.href),target=routes.waiting,origin=link.origin,entryUrl=verificationEntryUrl(target);
     const ledger=await openLedger(base,origin,{hourly:hourlySchedule});
@@ -106,7 +106,10 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
         const current=hourly.current();
         if(trialPending&&current!==null&&current>completedSlot)trialPending=false;
         startAt=hourly.next(Date.now(),completedSlot);
-        if(startAt===null){await hourly.waitUntil(hourly.stopAt,{cancelled:()=>signal.aborted});break;}
+        if(startAt===null){
+          if(trialPending&&Date.now()<hourly.stopAt)startAt=hourly.slots.at(-1);
+          else{await hourly.waitUntil(hourly.stopAt,{cancelled:()=>signal.aborted});break;}
+        }
       }
       const isTrial=trialPending;
       console.log('Hien tai: '+display(Date.now())+' gio Ha Noi.');
