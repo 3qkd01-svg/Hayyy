@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "build": "dmsol-start2",
+  "requiresVersion": "1.7.2",
+  "zipSHA256": "3ef948c39cb240ffedcd7fb16df99369f38ac7cd249f9165433c85e091c57a55",
+  "originalCliSHA256": "d811b69f9362a86985519fc181eef8154241856ad367ff3d89da049a10bba710",
+  "files": {
+    "cli.mjs": "fa56a9763287433bf572a582b70d44b8497ddf60cf36406cca923c487e438dcc",
+    "start2.cmd": "ed8a9641ab9a775ac0d46e0bb9d35a9fde81370d1ba85b08cf0fef22135e8b07"
+  },
+  "roundMinutes": {
+    "start.cmd": 1,
+    "start2.cmd": 8
+  },
+  "browserLeadMs": 420000,
+  "reloadLeadMs": 60000,
+  "chatLeadMs": 10000,
+  "tests": {
+    "simulationOnly": true,
+    "realWindowsTested": false
+  }
+}

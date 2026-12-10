@@ -39,7 +39,9 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
   roundRunner=runRound,loginTimeoutMs=120000,captchaTimeoutMs=120000,firstStartAt,
   classifierFactory=createVision,assetPreparer=prepareVisionAssets,waitForOpen=waitForBrowserOpen,
   openImmediately=process.env.DMSOL_OPEN_NOW==='1',startupTrial=process.env.DMSOL_SKIP_TRIAL!=='1',
-  trialRunner=runStartupTrial,trialGapMs=2000,trialTimeoutMs=900000}={}){
+  trialRunner=runStartupTrial,trialGapMs=2000,trialTimeoutMs=900000,
+  eightMinuteRound=process.argv.includes('--eight-minute-round')}={}){
+  const roundMinutes=eightMinuteRound?8:1;
   const controller=new AbortController(),{signal}=controller,rl=io??createInterface({input:process.stdin,output:process.stdout});
   const stop=()=>controller.abort();process.on('SIGINT',stop);
   let browser,session,persistence,cpu,release,browserRelease,failure=null,stage='configuration',closingBrowser=false;
@@ -80,7 +82,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     console.log('HH:59:00 F5 tai loto48; HH:59:50 vao chat.');
     console.log('53:00 sau xac minh/login: vao chat mot lan roi tro ve loto48.');
     if(startupTrial)console.log('Truoc lich that: thu luong truy cap NGAY, moi buoc cach 2 giay; KHONG gui API mo that.');
-    console.log('Sau HH:01:00: ghi ket qua, luu phien va dong Chrome. Giu cua so lenh de doi phien sau.');
+    console.log('Sau HH:'+String(roundMinutes).padStart(2,'0')+':00: ghi ket qua, luu phien va dong Chrome. Giu cua so lenh de doi phien sau.');
     console.log('Chuan bi tep mo hinh truoc khi hen Chrome. Tep da duoc kiem tra se dung lai.');
     stage='captcha-assets';
     try{await assetPreparer({directory:modelDirectory,signal});}
@@ -100,7 +102,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
       if(browserSchedule.state==='missed-slot'){console.log('Da lo moc gio; chuyen sang phien ke tiep.');startAt=nextSlot();continue;}
       if(!isTrial)firstCycle=false;closingBrowser=false;
       let report=null,file=null,cycleFailure=null;
-      const endAt=startAt+60000,loginDeadline=isTrial?Date.now()+trialTimeoutMs:startAt-CHAT_LEAD_MS;
+      const endAt=startAt+roundMinutes*60000,loginDeadline=isTrial?Date.now()+trialTimeoutMs:startAt-CHAT_LEAD_MS;
       const startupStopped=()=>signal.aborted||session?.navigation?.failed()||Date.now()>=loginDeadline;
       const checkStartup=()=>{if(signal.aborted)throw Error('STOPPED');if(Date.now()>=loginDeadline)throw Error('STARTUP_DEADLINE');};
       const recorder=createStepRecorder({gapMs:isTrial?trialGapMs:0,deadlineAt:loginDeadline,cancelled:startupStopped});
@@ -156,6 +158,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
           persistence.setWindow({startAt,endAt});await cpu.schedule(startAt);
           stage='round';report=await roundRunner(live,{startAt,endAt,knownIds:ledger.known,reserve:ledger.reserve,cancelled:()=>signal.aborted});
         }
+        if(!isTrial)report.roundMinutes=roundMinutes;
         report.login=live.fileLogin.snapshot();report.browserSchedule=browserSchedule;report.preflight=preflight;report.browserLock=browserRelease.info;
         const prefix=isTrial?'dmsol-trial':'dmsol-'+startAt;
         file=join(base,'reports',prefix+'-'+Date.now()+'.json');await writeJson(file,report);
@@ -163,7 +166,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
         if(live.navigation.failed())throw Error('SITE_NAVIGATION_BLOCKED');
         persistence.endWindow();await persistence.checkpoint('after-round',{force:true});
         report.postRound={requestedAt:new Date().toISOString(),state:'closing-browser',reloaded:false};
-        // Do not start another verification/model cycle after minute01 when
+        // Do not start another verification/model cycle after the round when
         // this browser is about to close. Save its state and use a fresh one.
         if(!isTrial&&!signal.aborted&&!page.isClosed()){
           const waiting=await live.navigation.home();
