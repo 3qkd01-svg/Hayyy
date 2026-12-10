@@ -16,6 +16,7 @@ import {applicationUrls, verificationEntryUrl} from '../app-routes.mjs';
 import {createStepRecorder, runStartupTrial, chatThenWaiting, visitChat, visitApplicationRoute} from '../preparation.mjs';
 import {createSession, runRound} from './api-session.mjs';
 import {browserOpenAt, canPromoteTrial, chooseSlot, waitForBrowserOpen, ROUND_MS} from './schedule.mjs';
+import {prepareBrowserProxy, proxyNavigationError} from '../browser-proxy.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_LINK = 'https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48';
@@ -39,7 +40,7 @@ export async function run({base = root, io, launch = options => chromium.launch(
   const stop = () => controller.abort();
   process.on('SIGINT', stop);
   let schedulerLock, browserLock, browser, context, session, browserData;
-  let closing = false, failure = null, stage = 'configuration';
+  let closing = false, failure = null, stage = 'configuration', proxySummary = {enabled: false, source: 'proxy.txt'};
 
   async function closeCycle() {
     closing = true;
@@ -66,6 +67,7 @@ export async function run({base = root, io, launch = options => chromium.launch(
     if (session?.fileLogin) data.login = session.fileLogin.snapshot();
     if (session?.captcha) data.captcha = session.captcha.snapshot();
     data.browserData = browserData;
+    data.proxy = proxySummary;
     return data;
   }
 
@@ -125,12 +127,19 @@ export async function run({base = root, io, launch = options => chromium.launch(
         browserLock = await waitForBrowserLock(join(base, 'private'), {deadlineAt, cancelled: () => signal.aborted,
           onBusy: owner => console.log('Dang cho Chrome DMSOL PID ' + owner.ownerPid + ' luu/dong.')});
         stage = 'browser-launch';
-        browser = (await launchBrowser({launch, selection: 'chrome', allowFallback: false, base})).browser;
+        proxySummary = {enabled: false, source: 'proxy.txt'};
+        let configuredProxy;
+        try { configuredProxy = await prepareBrowserProxy(base, {signal, deadlineAt}); }
+        catch (error) { if (error.proxySummary) proxySummary = error.proxySummary; throw error; }
+        proxySummary = configuredProxy.summary;
+        console.log(proxySummary.enabled ? 'Proxy: da bat ' + proxySummary.protocol.toUpperCase() + (proxySummary.authenticated ? ' (co xac thuc).' : '.') : 'Proxy: khong cau hinh; dung mang hien tai.');
+        if (proxySummary.rotation) console.log('API xoay proxy da chap nhan yeu cau. Giu cung endpoint proxy trong phien nay.');
+        browser = (await launchBrowser({launch, selection: 'chrome', allowFallback: false, base, proxy: configuredProxy.proxy})).browser;
         schedule.openedAt = Date.now(); const currentBrowser = browser;
         stage = 'browser-context';
         context = await browser.newContext({viewport: {width: 500, height: 1200}, serviceWorkers: 'block', acceptDownloads: false, ignoreHTTPSErrors: false});
         stage = 'browser-page'; const page = await context.newPage();
-        stage = 'browser-session'; session = await createSession(context, page, origin, {targetUrl: target}); const live = session;
+        stage = 'browser-session'; session = await createSession(context, page, origin, {targetUrl: target, proxy: configuredProxy.proxy}); const live = session;
         live.loginCutoffAt = deadlineAt;
         page.on('close', () => { if (!closing && session === live) stop(); });
         currentBrowser.on('disconnected', () => { if (!closing && browser === currentBrowser) stop(); });
@@ -142,7 +151,10 @@ export async function run({base = root, io, launch = options => chromium.launch(
         stage = 'captcha-model'; await live.captcha.prepare(); check();
         stage = 'web-navigation';
         try { await page.goto(entryUrl, {waitUntil: 'domcontentloaded', timeout: Math.max(1, Math.min(60000, deadlineAt - Date.now()))}); }
-        catch { check(); console.log('Trang tai cham; tiep tuc cho ung dung.'); }
+        catch (error) {
+          if (proxySummary.enabled && (proxyNavigationError(error) || live.proxyAuthFailed)) throw Error('PROXY_CONNECTION_FAILED');
+          check(); console.log('Trang tai cham; tiep tuc cho ung dung.');
+        }
         await recorder.completed('verification-link-opened');
         stage = 'captcha-check';
         await live.captcha.ensure({deadlineAt: Math.min(Date.now() + captchaTimeoutMs, deadlineAt), waitForVerification: true, cancelled}); check();
@@ -179,6 +191,7 @@ export async function run({base = root, io, launch = options => chromium.launch(
         report.browserSchedule = schedule; report.preflight = preflight;
         report.login = live.fileLogin.snapshot(); report.browserLock = browserLock.info;
         report.browserData = browserData;
+        report.proxy = proxySummary;
         const prefix = isTrial ? 'start3-trial' : 'start3-' + startAt;
         reportFile = join(base, 'reports', prefix + '-' + Date.now() + '.json');
       } catch (error) {

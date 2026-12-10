@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "build": "dmsol-start3-api10-proxy-full",
+  "zipSHA256": "3a8c23cd4c0d8900d61802ede85d5622e2f9e8b550f4a36ffe1f967879d2d741",
+  "files": 73,
+  "requiresPreviousInstall": false,
+  "entry": "dmsol/start3.cmd",
+  "requestsPerId": 10,
+  "batchesPerSlot": 1,
+  "proxyConfiguration": "proxy.txt",
+  "rotation": "GET once before Chrome; fixed endpoint on second line; 2-second settle.",
+  "proxyScope": "Start3 Chrome, WebSocket, forwarded claim API; opt-in.",
+  "secretsExcludedFromReports": true,
+  "defaultNoProxyBehaviorUnchanged": true,
+  "oldVerificationFilesUnchanged": true,
+  "relativeImportsComplete": true,
+  "emptyAccountAndProxyTemplates": true,
+  "containsUserSessions": false,
+  "tests": {
+    "simulationPassed": 37,
+    "realWindowsTested": false
+  }
+}

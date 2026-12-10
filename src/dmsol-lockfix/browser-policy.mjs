@@ -3,7 +3,7 @@ import {isTracker,shouldSkipMedia} from './legacy/plan1-common.mjs';
 // The site's XHR adapter still prepares/signs the request. Claim transmission
 // uses APIRequestContext with maxRetries=0: Chromium can otherwise replay a
 // POST internally after a reused connection resets, outside the XHR counter.
-export async function installBrowserPolicy(context,page,session){
+export async function installBrowserPolicy(context,page,session,{proxy}={}){
   let cdp,mainFrameId;
   const stats={mode:'native-cdp-forward-once',httpCacheEnabled:true,transport:'authenticated-request-no-retry',
     maxRetries:0,maxRedirects:0,forwarded:0,failed:0,blockedRedirects:0};
@@ -52,6 +52,19 @@ export async function installBrowserPolicy(context,page,session){
   try{
     cdp=await context.newCDPSession(page);cdp.on('Page.frameNavigated',event=>{if(!event.frame.parentId)mainFrameId=event.frame.id;});
     await cdp.send('Page.enable');mainFrameId=(await cdp.send('Page.getFrameTree')).frameTree.frame.id;
+    // Fetch interception owns authentication challenges on this CDP session.
+    // Answer only the configured proxy, never an origin-server challenge.
+    const proxyAuthAttempts=new Set();
+    if(proxy?.username)cdp.on('Fetch.authRequired',event=>{
+      const challenge=event.authChallenge;
+      let matching=false;
+      try{matching=challenge.source==='Proxy'&&new URL(challenge.origin).origin===new URL(proxy.server).origin;}catch{}
+      const response=!matching?'Default':proxyAuthAttempts.has(event.requestId)?'CancelAuth':'ProvideCredentials';
+      if(matching)proxyAuthAttempts.add(event.requestId);
+      if(matching&&response==='CancelAuth')session.proxyAuthFailed=true;
+      void cdp.send('Fetch.continueWithAuth',{requestId:event.requestId,authChallengeResponse:{response,
+        ...(response==='ProvideCredentials'?{username:proxy.username,password:proxy.password??''}:{})}}).catch(()=>{});
+    });
     cdp.on('Fetch.requestPaused',event=>{
       void(async()=>{
         let body=event.request.postData;
@@ -75,7 +88,7 @@ export async function installBrowserPolicy(context,page,session){
         return cdp.send('Fetch.continueRequest',{requestId:event.requestId});
       })().catch(()=>{void cdp?.send('Fetch.failRequest',{requestId:event.requestId,errorReason:'Failed'}).catch(()=>{});});
     });
-    await cdp.send('Fetch.enable',{patterns:[{resourceType:'Document',requestStage:'Request'},{resourceType:'Image',requestStage:'Request'},{resourceType:'Media',requestStage:'Request'},
+    await cdp.send('Fetch.enable',{handleAuthRequests:!!proxy?.username,patterns:[{resourceType:'Document',requestStage:'Request'},{resourceType:'Image',requestStage:'Request'},{resourceType:'Media',requestStage:'Request'},
       {urlPattern:'*/chat/grabred*',requestStage:'Request'},{urlPattern:'*/favicon.ico*',requestStage:'Request'},
       ...['*://googletagmanager.com/*','*://*.googletagmanager.com/*','*://connect.facebook.net/*','*://hotjar.com/*','*://*.hotjar.com/*','*://plausible.qmcapp.com/*'].map(urlPattern=>({urlPattern,requestStage:'Request'}))]});
     await cdp.send('Network.setCacheDisabled',{cacheDisabled:false});

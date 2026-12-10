@@ -7,7 +7,7 @@ import {createBootstrapTracker,packetClock} from '../connection-state.mjs';
 import {installConnectionPerformance} from '../connection-diagnostics.mjs';
 import {createSiteNavigation} from '../site-navigation.mjs';
 
-export async function createSession(context,page,origin,{targetUrl,guardOptions={},uiOnly=false,minimal=false}={}){
+export async function createSession(context,page,origin,{targetUrl,guardOptions={},uiOnly=false,minimal=false,proxy}={}){
   let envelope=null;
   const session={context,page,origin,liveSockets:new Set(),lastFrame:0,skippedMedia:0,active:null,quietMode:false,
     claimTransport:uiOnly?'native-xhr':'forward-once',healthEvents:[],claimBackoffUntil:0,chatLightEnabled:true,socketOrigins:new Set(),socketStats:{opens:0,closes:0,errors:0,frames:0}};
@@ -63,7 +63,7 @@ export async function createSession(context,page,origin,{targetUrl,guardOptions=
   };
   page.on('requestfinished',r=>settled(r,false));page.on('requestfailed',r=>settled(r,true));
   session.bootstrapBusy=()=>bootstrap.recoveryBlocked()||!!session.captcha?.busy();
-  session.browserPolicy=await installBrowserPolicy(context,page,session);
+  session.browserPolicy=await installBrowserPolicy(context,page,session,{proxy});
   session.burstKey='__mo5_'+randomUUID().replaceAll('-','');
   session.takeEvidence=data=>{
     const value=envelope;envelope=null;

@@ -1,0 +1,39 @@
+START3 - PROXY CO LINK XOAY
+
+Mo proxy.txt trong CUNG thu muc voi start3.cmd. Dien 2 dong:
+
+https://nha-cung-cap.example/rotate?key=MA_CUA_BAN
+IP:PORT:USER:PASS
+
+Thay ca 2 dong bang thong tin proxy that cua ban. Khong dan dau ngoac hay bang.
+Day la loai proxy co endpoint IP:PORT:USER:PASS CO DINH; link xoay chi doi IP
+ra ngoai. Khong dung loai API cap endpoint proxy moi.
+
+Moi lan chuan bi mo Chrome, Start3 goi link xoay MOT lan, cho 2 giay roi mo
+Chrome bang endpoint dong2. Trong phien khong tu goi xoay them; 10 lenh mo
+cung ID duoc gui thanh MOT dot nhu ban API10. Chi can1 phan hoi code1 thi
+bao thanh cong ngay; loi khac khong ghi de ket qua thanh cong.
+
+Neu muon proxy tinh, chi dien MOT dong IP:PORT:USER:PASS.
+Co the dung URL: http://USER:PASS@HOST:PORT hoac https://USER:PASS@HOST:PORT.
+Proxy khong user/pass: HOST:PORT; SOCKS5 khong user/pass: socks5://HOST:PORT.
+Chrome chua ho tro SOCKS5 co username/password trong phien ban nay.
+Trong URL, cac ky tu dac biet cua user/pass can percent-encode. Dang4 truong
+IP:PORT:USER:PASS khong can encode mat khau; ho tro dau hai cham trong PASS.
+
+Khong co/bo trong proxy.txt: dung mang cu. Neu co cau hinh sai/khong doc duoc
+tep, xoay that bai hoac proxy khong xac thuc duoc: bao loi va dung, khong tu
+chuyen ve mang truc tiep. API xoay timeout15 giay, khong co vong lap goi lai.
+HTTP loi, JSON success=false/status=false/error ro rang duoc coi la tu choi.
+Trang thai api-accepted chi xac nhan API nhan yeu cau, khong la phep do IP
+ra ngoai. Hanh vi doi IP va gioi han xoay phu thuoc nha cung cap proxy.
+
+Link xoay duoc goi bang ket noi Node truoc khi mo Chrome. Proxy ap dung cho
+Chrome, WebSocket va API mo duoc chuyen tiep. Tai Node/npm/mo hinh van dung
+mang cua VPS. Cai dat thu vien va bo xac minh hien co khong thay doi.
+
+Dien proxy.txt TRUOC khi nhan Enter o cau hoi link. Sua file khi dang cho se
+ap dung vao lan mo Chrome ke tiep; muon ap dung ngay thi Enter dung va mo lai.
+Tinh nang nay danh cho Start3. start.cmd va start2.cmd giu ket noi nhu truoc.
+Bao cao chi ghi proxy co bat khong/loai/xac thuc/trang thai API; khong ghi
+IP:PORT, tai khoan/mat khau, link co key hay noi dung tra ve cua API xoay.

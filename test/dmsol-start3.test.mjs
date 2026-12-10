@@ -183,6 +183,7 @@ test('Start3 logs in again for each fresh context and leaves old-mode files inta
   await mkdir(join(base, 'cookie-tai-khoan'));
   const oldSession = '{"oldModeOnly":"keep this file unchanged"}\n';
   await writeFile(join(base, 'cookie-tai-khoan/session.json'), oldSession);
+  await writeFile(join(base, 'proxy.txt'), 'proxy.fixture.invalid:3128:ProxyUser1:ProxyPwd1\n');
   const setTime = fakeClock(t, slot - 12 * 60000), browsers = [], slots = [];
   let stop;
   const result = await run({base, firstStartAt: slot, startupTrial: false,
@@ -196,6 +197,8 @@ test('Start3 logs in again for each fresh context and leaves old-mode files inta
     },
     launch: async options => {
       assert.equal(options.channel, 'chrome');
+      assert.deepEqual(options.proxy, {server: 'http://proxy.fixture.invalid:3128',
+        username: browsers.length === 0 ? 'ProxyUser1' : 'ProxyUser2', password: browsers.length === 0 ? 'ProxyPwd1' : 'ProxyPwd2'});
       const browser = await fixtureBrowser(t, async context => assert.deepEqual(await context.cookies(), []));
       browsers.push(browser); return browser;
     },
@@ -206,6 +209,7 @@ test('Start3 logs in again for each fresh context and leaves old-mode files inta
       assert.equal(await session.page.evaluate(() => localStorage.getItem('previous-start3-marker')), null);
       await session.page.evaluate(() => localStorage.setItem('previous-start3-marker', '1'));
       await session.context.addCookies([{name: 'start3marker', value: '1', url: session.origin}]);
+      await writeFile(join(base, 'proxy.txt'), 'proxy.fixture.invalid:3128:ProxyUser2:ProxyPwd2\n');
       assert.equal(session.persistence, undefined);
       setTime(endAt); return {outcome: 'not-attempted'};
     }});
@@ -220,6 +224,10 @@ test('Start3 logs in again for each fresh context and leaves old-mode files inta
   for (const name of reports) {
     const text = await readFile(join(base, 'reports', name), 'utf8'), report = JSON.parse(text);
     assert.equal(text.includes('FixturePwd123'), false);
+    assert.equal(text.includes('ProxyPwd'), false);
+    assert.equal(text.includes('ProxyUser'), false);
+    assert.equal(text.includes('proxy.fixture.invalid'), false);
+    assert.deepEqual(report.proxy, {enabled: true, source: 'proxy.txt', protocol: 'http', authenticated: true});
     assert.equal(report.browserData.sessionDiscarded, true);
     assert.equal(report.browserData.restoredState, false);
     assert.equal(report.browserData.savedState, false);
@@ -289,4 +297,21 @@ test('the actual initial trial checks login and API availability without opening
   assert.equal(report.api.probe.loggedIn, true);
   assert.equal(report.control.maximumApiCalls, 0);
   assert.equal(report.browserData.sessionDiscarded, true);
+});
+
+test('invalid proxy configuration stops Start3 before browser launch and produces a redacted diagnostic', {timeout: 5000}, async t => {
+  const base = await testBase(t), logs = quietLogs(t);
+  fakeClock(t, slot - 10 * 60000);
+  await writeFile(join(base, 'proxy.txt'), 'http://User7:PROXY_PRIVATE_VALUE@proxy.example:99999\n');
+  let launches = 0;
+  const result = await run({base, firstStartAt: slot, startupTrial: false,
+    io: {question: prompt => prompt.startsWith('Link HTTPS') ? Promise.resolve('') : new Promise(() => {}), close() {}},
+    assetPreparer: async () => {}, waitForOpen: async () => ({state: 'opening-late'}),
+    launch: async () => { launches++; throw Error('Invalid proxy must not open a direct browser'); }});
+  assert.equal(result.ok, false);
+  assert.equal(launches, 0);
+  const diagnostic = await readFile(join(base, 'reports/start3-startup-error.json'), 'utf8');
+  assert.equal(JSON.parse(diagnostic).errorCode, 'PROXY_CONFIG_INVALID');
+  assert.equal((diagnostic + logs.join('\n')).includes('PROXY_PRIVATE_VALUE'), false);
+  assert.equal((await readdir(join(base, 'private'))).some(name => name.endsWith('.lock')), false);
 });

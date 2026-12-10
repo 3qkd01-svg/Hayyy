@@ -4,6 +4,7 @@ import {join,win32} from 'node:path';
 const missing=/executable.*(?:doesn.t exist|not found)|distribution.*not found|ENOENT/i;
 const allowedCodes=new Set(['ENOENT','EACCES','EPERM','ENOSPC','ENOMEM','EMFILE','ETIMEDOUT','ECONNRESET','ECONNREFUSED','ENOTFOUND']);
 const browserCodes=new Set(['BROWSER_NOT_FOUND','BROWSER_ACCESS_DENIED','BROWSER_START_FAILED','BROWSER_EXE_INVALID']);
+const proxyCodes=new Set(['PROXY_CONFIG_INVALID','PROXY_FILE_UNREADABLE','PROXY_SOCKS_AUTH_UNSUPPORTED','PROXY_CONNECTION_FAILED','PROXY_ROTATION_FAILED']);
 const protocolCodes=new Set(['STOPPED','WEB_ORIGIN_CHANGED_USE_FINAL_LINK','INVALID_ATTEMPT_LEDGER',
   'FILE_TOO_LARGE','INSTANCE_ALREADY_RUNNING_OR_STALE_LOCK','INSTANCE_ALREADY_RUNNING','INSTANCE_LOCK_INVALID','INSTANCE_LOCK_RECOVERY_BUSY','PUBLIC_HTTPS_URL_REQUIRED',
   'PAGE_CLOSED','LOGIN_TIMEOUT','WINDOW_ENDED','CHAT_NOT_READY','INVALID_RED_ID','INVALID_SLOT','SITE_NAVIGATION_BLOCKED']);
@@ -12,6 +13,7 @@ const stages=new Set(['configuration','browser-choice','browser-launch','browser
 const labels={msedge:'Microsoft Edge',chrome:'Google Chrome',custom:'tep EXE da chon'};
 
 export function localErrorCode(error,stage){
+  if(proxyCodes.has(error?.message))return error.message;
   if(browserCodes.has(error?.message))return error.message;
   if(stage==='browser-launch'){
     if(missing.test(error?.message??''))return 'BROWSER_NOT_FOUND';
@@ -40,6 +42,11 @@ export function startupDiagnostic(error,{stage,selection,now=Date.now(),platform
 }
 
 export function startupHint(code,stage){
+  if(code==='PROXY_CONFIG_INVALID')return 'proxy.txt khong hop le. Dien MOT proxy theo dang host:port, host:port:user:pass hoac URL proxy.';
+  if(code==='PROXY_FILE_UNREADABLE')return 'Khong doc duoc proxy.txt. Kiem tra tep va quyen doc.';
+  if(code==='PROXY_SOCKS_AUTH_UNSUPPORTED')return 'Chrome chua ho tro SOCKS5 co user/pass. Dung HTTP proxy co xac thuc hoac SOCKS5 khong user/pass.';
+  if(code==='PROXY_CONNECTION_FAILED')return 'Khong ket noi/xac thuc duoc proxy. Kiem tra proxy.txt, quyen IP va dich vu proxy. Chuong trinh khong tu chuyen sang mang truc tiep.';
+  if(code==='PROXY_ROTATION_FAILED')return 'API xoay proxy khong chap nhan/khong phan hoi. Kiem tra dong1 proxy.txt va thoi gian cho giua cac lan xoay. Chua mo Chrome bang proxy cu hay mang truc tiep.';
   if(code==='BROWSER_NOT_FOUND')return 'Khong tim thay Edge/Chrome. Cai trinh duyet hoac chon 3 va nhap duong dan chrome.exe/msedge.exe.';
   if(code==='BROWSER_ACCESS_DENIED')return 'Windows chan mo tep trinh duyet. Kiem tra quyen chay tep va chinh sach Windows/antivirus.';
   if(code==='BROWSER_START_FAILED')return 'Trinh duyet khong khoi dong duoc. Thu mo no thu cong, hoac chon trinh duyet con lai/tep EXE khac.';
@@ -67,12 +74,12 @@ export function browserPaths(browser,{base,env=process.env,platform=process.plat
 const isFile=async path=>{try{await access(path);return (await stat(path)).isFile();}catch{return false;}};
 const launchArgs=['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--dmsol-owner-pid='+process.pid];
 export async function launchBrowser({launch,selection='msedge',base,env=process.env,platform=process.platform,
-  executablePath,isExecutable=isFile,log=console.log,allowFallback=true}={}){
+  executablePath,isExecutable=isFile,log=console.log,allowFallback=true,proxy}={}){
   if(!['msedge','chrome','custom'].includes(selection))throw Error('BROWSER_EXE_INVALID');
   const attempts=[];
   const attempt=async(browser,source,options)=>{
     log('Dang mo '+labels[browser]+' ('+source+')...');
-    try{return {browser:await launch({headless:false,timeout:30000,args:[...launchArgs],...options}),selection:browser};}
+    try{return {browser:await launch({headless:false,timeout:30000,args:[...launchArgs],...options,...(proxy?{proxy}:{})}),selection:browser};}
     catch(error){
       const code=localErrorCode(error,'browser-launch');attempts.push({browser,source,errorCode:code});
       if(code!=='BROWSER_NOT_FOUND')throw Object.assign(Error(code),{attempts});
