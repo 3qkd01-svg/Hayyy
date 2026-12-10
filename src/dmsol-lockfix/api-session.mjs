@@ -15,7 +15,7 @@ export function createSession(context,page,origin,options={}){
 export async function runRound(session,{startAt,endAt=startAt+60000,leadMs=CHAT_LEAD_MS,
   reloadLeadMs=RELOAD_LEAD_MS,pollMs=100,knownIds=new Set(),reserve=async()=>true,
   cancelled=()=>false,log=console.log}={}){
-  checkSlot(startAt);
+  checkSlot(startAt,{hourly:session.hourlySchedule===true});
   const {context,page,origin,burstKey}=session,records=new Map();
   const transportBefore={...session.browserPolicy.stats},socketsBefore={...session.socketStats};
   const enterAt=startAt-leadMs;

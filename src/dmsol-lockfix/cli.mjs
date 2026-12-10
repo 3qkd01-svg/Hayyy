@@ -17,7 +17,8 @@ import {CHAT_LEAD_MS,RELOAD_LEAD_MS,WAITING_HASH} from './round-preparation.mjs'
 import {applicationUrls,verificationEntryUrl} from './app-routes.mjs';
 import {registerFileLogin} from './file-login.mjs';
 import {browserOpenAt,waitForBrowserOpen,prepareVisionAssets} from './launch-schedule.mjs';
-import {chatThenWaiting,createStepRecorder,runStartupTrial,visitApplicationRoute} from './preparation.mjs';
+import {chatThenWaiting,createStepRecorder,runStartupTrial,visitApplicationRoute,visitChat} from './preparation.mjs';
+import {createHourlySchedule} from './hourly-schedule.mjs';
 
 const root=fileURLToPath(new URL('./',import.meta.url));
 export const DEFAULT_LINK='https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48';
@@ -40,11 +41,15 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
   classifierFactory=createVision,assetPreparer=prepareVisionAssets,waitForOpen=waitForBrowserOpen,
   openImmediately=process.env.DMSOL_OPEN_NOW==='1',startupTrial=process.env.DMSOL_SKIP_TRIAL!=='1',
   trialRunner=runStartupTrial,trialGapMs=2000,trialTimeoutMs=900000,
-  eightMinuteRound=process.argv.includes('--eight-minute-round')}={}){
-  const roundMinutes=eightMinuteRound?8:1;
+  eightMinuteRound=process.argv.includes('--eight-minute-round'),
+  hourlySchedule=process.argv.includes('--hourly-start2')}={}){
+  const roundMinutes=hourlySchedule||eightMinuteRound?8:1;
+  const hourly=hourlySchedule?createHourlySchedule():null;
+  const openingAt=hourly?hourly.openAt:browserOpenAt;
+  const waitToOpen=hourly&&waitForOpen===waitForBrowserOpen?hourly.waitForOpen:waitForOpen;
   const controller=new AbortController(),{signal}=controller,rl=io??createInterface({input:process.stdin,output:process.stdout});
   const stop=()=>controller.abort();process.on('SIGINT',stop);
-  let browser,session,persistence,cpu,release,browserRelease,failure=null,stage='configuration',closingBrowser=false;
+  let browser,session,persistence,cpu,release,browserRelease,failure=null,stage='configuration',closingBrowser=false,dayMonitor;
   async function closeCycle(){
     closingBrowser=true;
     session?.fileLogin?.stop();
@@ -67,42 +72,58 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     return data;
   }
   try{
+    if(hourly){
+      if(Date.now()>=hourly.stopAt){console.log('Da qua 22:10 gio Ha Noi. Lich hom nay da ket thuc.');return {ok:true};}
+      dayMonitor=setInterval(()=>{if(Date.now()>=hourly.stopAt)stop();},250);
+    }
     release=await acquireLock(join(base,'private'),'dmsol-scheduler',{mode:'scheduler'});
     const saved=await loadSavedLogin(base),suggested=saved.url??DEFAULT_LINK;
     const entered=await rl.question('Link HTTPS (Enter de giu '+suggested+'): ');
     const link=new URL(normalizeTargetUrl(entered,suggested));link.hash=WAITING_HASH;
     const routes=applicationUrls(link.href),target=routes.waiting,origin=link.origin,entryUrl=verificationEntryUrl(target);
-    const ledger=await openLedger(base,origin);
+    const ledger=await openLedger(base,origin,{hourly:hourlySchedule});
     void rl.question('Nhan Enter de DUNG: ').then(stop).catch(stop);
     await mkdir(join(base,'reports'),{recursive:true,mode:0o700});
     const modelDirectory=process.platform==='win32'&&process.env.LOCALAPPDATA?
       join(process.env.LOCALAPPDATA,'MO5VERIFY','models','clip-6b7c523703ae'):join(base,'.models','base');
     console.log('DMSOL 1.7.2: Chrome 500x1200; bo MO5 1.1.1 gui toi da 5 API/cung ID.');
-    console.log('HH:53:00 mo /__verify/check tren mien da luu -> xac minh/login -> chat -> loto48.');
+    console.log('HH:'+(hourly?'50':'53')+':00 mo /__verify/check tren mien da luu -> xac minh/login -> chat -> loto48.');
     console.log('HH:59:00 F5 tai loto48; HH:59:50 vao chat.');
-    console.log('53:00 sau xac minh/login: vao chat mot lan roi tro ve loto48.');
-    if(startupTrial)console.log('Truoc lich that: thu luong truy cap NGAY, moi buoc cach 2 giay; KHONG gui API mo that.');
+    console.log((hourly?'50':'53')+':00 sau xac minh/login: vao chat mot lan roi tro ve loto48 neu chua den 59:50.');
+    if(hourly)console.log('Moi gio mot phien: 10/11/12/13/14/15/16/17/18/19/20/21/22. Dung luc 22:10 gio Ha Noi.');
+    if(startupTrial)console.log(hourly?'Trong khung phien: vao lich that ngay. Ngoai khung: thu truy cap roi dong Chrome; tu chuyen sang lich khi den phut50.':
+      'Truoc lich that: thu luong truy cap NGAY, moi buoc cach 2 giay; KHONG gui API mo that.');
     console.log('Sau HH:'+String(roundMinutes).padStart(2,'0')+':00: ghi ket qua, luu phien va dong Chrome. Giu cua so lenh de doi phien sau.');
     console.log('Chuan bi tep mo hinh truoc khi hen Chrome. Tep da duoc kiem tra se dung lai.');
     stage='captcha-assets';
     try{await assetPreparer({directory:modelDirectory,signal});}
     catch(error){if(signal.aborted)return {ok:true};console.log('Tep mo hinh chua san sang; bo xac minh se thu lai khi mo Chrome.');}
     if(signal.aborted)return {ok:true};
-    let startAt=firstStartAt??nextSlot(),firstCycle=true,trialPending=startupTrial;
+    let startAt=firstStartAt??(hourly?hourly.next():nextSlot()),firstCycle=true,trialPending=startupTrial,completedSlot=-Infinity;
     while(!signal.aborted){
-      stage='schedule';let browserSchedule;const isTrial=trialPending;
+      stage='schedule';let browserSchedule;
+      if(hourly){
+        const current=hourly.current();
+        if(trialPending&&current!==null&&current>completedSlot)trialPending=false;
+        startAt=hourly.next(Date.now(),completedSlot);
+        if(startAt===null){await hourly.waitUntil(hourly.stopAt,{cancelled:()=>signal.aborted});break;}
+      }
+      const isTrial=trialPending;
       console.log('Hien tai: '+display(Date.now())+' gio Ha Noi.');
       if(isTrial)console.log('PHIEN THU: mo ngay, kiem tra tung buoc; khong nhan li xi that.');
-      else console.log('Phien: '+display(startAt)+'; mo Chrome: '+display(browserOpenAt(startAt))+
+      else console.log('Phien: '+display(startAt)+'; mo Chrome: '+display(openingAt(startAt))+
         '; F5 loto48: '+display(startAt-RELOAD_LEAD_MS)+'; vao chat: '+display(startAt-CHAT_LEAD_MS));
       if(isTrial){trialPending=false;browserSchedule={mode:'startup-trial',slotAt:null,scheduledAt:null,state:'opening-now',requestedAt:Date.now()};}
-      else if(firstCycle&&openImmediately)browserSchedule={mode:'immediate',slotAt:startAt,scheduledAt:browserOpenAt(startAt),state:'opening-now',requestedAt:Date.now()};
-      else browserSchedule=await waitForOpen({startAt,cancelled:()=>signal.aborted});
+      else if(!hourly&&firstCycle&&openImmediately)browserSchedule={mode:'immediate',slotAt:startAt,scheduledAt:openingAt(startAt),state:'opening-now',requestedAt:Date.now()};
+      else browserSchedule=await waitToOpen({startAt,cancelled:()=>signal.aborted});
       if(signal.aborted||browserSchedule.state==='stopped')break;
-      if(browserSchedule.state==='missed-slot'){console.log('Da lo moc gio; chuyen sang phien ke tiep.');startAt=nextSlot();continue;}
+      if(browserSchedule.state==='missed-slot'){console.log('Da lo moc gio; chuyen sang phien ke tiep.');
+        if(hourly)completedSlot=startAt;else startAt=nextSlot();continue;}
       if(!isTrial)firstCycle=false;closingBrowser=false;
       let report=null,file=null,cycleFailure=null;
-      const endAt=startAt+roundMinutes*60000,loginDeadline=isTrial?Date.now()+trialTimeoutMs:startAt-CHAT_LEAD_MS;
+      const endAt=startAt+roundMinutes*60000;
+      const loginDeadline=isTrial?(hourly?hourly.trialDeadline(Date.now(),trialTimeoutMs):Date.now()+trialTimeoutMs):
+        hourly?endAt:startAt-CHAT_LEAD_MS;
       const startupStopped=()=>signal.aborted||session?.navigation?.failed()||Date.now()>=loginDeadline;
       const checkStartup=()=>{if(signal.aborted)throw Error('STOPPED');if(Date.now()>=loginDeadline)throw Error('STARTUP_DEADLINE');};
       const recorder=createStepRecorder({gapMs:isTrial?trialGapMs:0,deadlineAt:loginDeadline,cancelled:startupStopped});
@@ -117,6 +138,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
         catch(error){if(!stored)throw error;console.log('Phien luu khong nap duoc; se dang nhap lai.');context=await browser.newContext(settings);}
         stage='browser-page';const page=await context.newPage();
         stage='browser-session';session=await createSession(context,page,origin,{targetUrl:target});const live=session;
+        live.hourlySchedule=hourlySchedule;
         persistence=createLoginPersistence({root:base,context,page,target,restoreStatus:stored?'loaded':currentSaved.status});live.persistence=persistence;
         cpu=await createCpuBoost({browser,enabled:false});live.cpuBoost=cpu;live.loginCutoffAt=loginDeadline;
         page.on('close',()=>{if(!closingBrowser&&session===live)stop();});
@@ -149,7 +171,15 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
         live.startup.loginWaitMs=Math.round(performance.now()-loginMono);
         await recorder.completed('verification-login-checked');
         if(new URL(page.url()).origin!==origin)throw Error('WEB_ORIGIN_CHANGED_USE_FINAL_LINK');
-        stage='waiting-room';const preflight=await chatThenWaiting(live,{deadlineAt:loginDeadline,cancelled:startupStopped,recorder});
+        stage='waiting-room';let preflight;
+        if(hourly&&!isTrial){
+          preflight=await visitChat(live,{deadlineAt:loginDeadline,cancelled:startupStopped});
+          await recorder.completed('preflight-chat-visited',preflight);
+          if(Date.now()<startAt-CHAT_LEAD_MS){
+            await visitApplicationRoute(live,routes.waiting,{deadlineAt:loginDeadline,cancelled:startupStopped});
+            await recorder.completed('preflight-lottery-waiting');
+          }
+        }else preflight=await chatThenWaiting(live,{deadlineAt:loginDeadline,cancelled:startupStopped,recorder});
         if(!isTrial&&!preflight.roomMounted)throw Error('CHAT_NOT_READY');
         stage='session-save';await persistence.checkpoint('login');
         if(isTrial){
@@ -158,7 +188,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
           persistence.setWindow({startAt,endAt});await cpu.schedule(startAt);
           stage='round';report=await roundRunner(live,{startAt,endAt,knownIds:ledger.known,reserve:ledger.reserve,cancelled:()=>signal.aborted});
         }
-        if(!isTrial)report.roundMinutes=roundMinutes;
+        if(!isTrial){report.roundMinutes=roundMinutes;if(hourly)report.scheduleMode='hourly-50';}
         report.login=live.fileLogin.snapshot();report.browserSchedule=browserSchedule;report.preflight=preflight;report.browserLock=browserRelease.info;
         const prefix=isTrial?'dmsol-trial':'dmsol-'+startAt;
         file=join(base,'reports',prefix+'-'+Date.now()+'.json');await writeJson(file,report);
@@ -175,6 +205,7 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
       }catch(error){
         if(!signal.aborted){
           cycleFailure=diagnostic(error);
+          if(hourly&&isTrial&&Date.now()>=loginDeadline)cycleFailure.errorCode='STARTUP_DEADLINE';
           if(['captcha-check','web-login','waiting-room'].includes(stage)&&Date.now()>=loginDeadline)cycleFailure.errorCode='STARTUP_DEADLINE';
           if(['STARTUP_DEADLINE','LOGIN_TIMEOUT','CAPTCHA_OR_APP_NOT_READY','CHAT_NOT_READY'].includes(cycleFailure.errorCode)){
             cycleFailure.browserSchedule=browserSchedule;cycleFailure.slotAt=isTrial?null:startAt;cycleFailure.trialOnly=isTrial;
@@ -189,16 +220,19 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
           report.postRound.closedAt=new Date().toISOString();await writeJson(file,report);}
       }
       if(signal.aborted)break;
-      if(isTrial)console.log('Da dong phien thu. Chuyen sang lich Chrome 53:00.');
-      startAt=isTrial?(firstStartAt??nextSlot()):nextSlot(Math.max(startAt,Date.now()));
-      if(isTrial&&!firstStartAt&&!openImmediately&&browserOpenAt(startAt)<Date.now())startAt=nextSlot(startAt);
+      if(isTrial)console.log('Da dong phien thu. Chuyen sang lich Chrome '+(hourly?'50':'53')+':00.');
+      if(hourly){if(!isTrial)completedSlot=startAt;}
+      else{
+        startAt=isTrial?(firstStartAt??nextSlot()):nextSlot(Math.max(startAt,Date.now()));
+        if(isTrial&&!firstStartAt&&!openImmediately&&browserOpenAt(startAt)<Date.now())startAt=nextSlot(startAt);
+      }
     }
   }catch(error){if(!signal.aborted){
     failure??=diagnostic(error);console.error('DUNG ['+failure.stage+']: '+failure.errorCode);
     const hint=failure.errorCode==='BROWSER_NOT_FOUND'?'Khong tim thay Google Chrome. Cai Chrome hoac dat chrome.exe canh chuong trinh.':startupHint(failure.errorCode,failure.stage);if(hint)console.error(hint);
     try{await writeJson(join(base,'reports','startup-error.json'),failure);console.error('Bao cao loi: reports/startup-error.json');}catch{}
   }}finally{
-    stop();rl.close();process.off('SIGINT',stop);await closeCycle();if(release)await release().catch(()=>{});
+    stop();clearInterval(dayMonitor);rl.close();process.off('SIGINT',stop);await closeCycle();if(release)await release().catch(()=>{});
   }
   return failure?{ok:false,error:failure}:{ok:true};
 }
