@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "build": "dmsol-start2-ui45-full",
+  "zipSHA256": "33cfc1310e922cb4e70dd8feaeae7d7ccd8802c7766136da568864c990bc2f34",
+  "files": 61,
+  "requiresPreviousInstall": false,
+  "entry": "dmsol/start2.cmd",
+  "relativeImportsComplete": true,
+  "emptyAccountTemplate": true,
+  "containsUserSessions": false,
+  "chromiumBundled": false,
+  "nodeSetupIncluded": true,
+  "applicationDependencyLockIncluded": true,
+  "runtimeNotes": "Windows x64 and installed Chrome required; Node/dependencies prepared on first launch.",
+  "tests": {
+    "existingSimulationPassed": 27,
+    "realWindowsTested": false
+  }
+}
