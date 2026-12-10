@@ -55,7 +55,7 @@ export function createChatReloadCycle(session, {key, endAt, intervalMs = 45000, 
       if (location.pathname.startsWith('/__verify/') ||
           visible(document.querySelector('#submit-btn')) && document.querySelectorAll('.imgs-container .img-wrapper').length === 6 ||
           [...document.querySelectorAll('.g-recaptcha,.h-captcha,[data-sitekey],iframe[src*="captcha"]')].some(visible)) return 'verification-required';
-      const clicker = window[key];
+      const clicker = key ? window[key] : null;
       clicker?.scan?.();
       const state = clicker?.snapshot();
       if (state?.selectedId || state?.phase === 'authorizing-redbag') return 'envelope-pending';

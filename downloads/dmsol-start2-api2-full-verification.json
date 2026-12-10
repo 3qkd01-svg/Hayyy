@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "build": "dmsol-start2-api2-full",
+  "zipSHA256": "1981b2ffafa0797e94d0e2f718abb5ef0fff9201937c9d27d03e6e8d75aeb7a3",
+  "files": 70,
+  "requiresPreviousInstall": false,
+  "entry": "dmsol/start2.cmd",
+  "claimSource": "verified-live-chat-websocket",
+  "requestsPerId": 2,
+  "batchesPerSlot": 1,
+  "scheduleAndReloadGridUnchanged": true,
+  "startAndStart3Unchanged": true,
+  "oldVerificationFilesUnchanged": true,
+  "relativeImportsComplete": true,
+  "emptyAccountTemplate": true,
+  "containsUserSessions": false,
+  "runtimeNotes": "Windows x64 and installed Chrome required; Node/dependencies prepared on first launch.",
+  "tests": {
+    "api2SimulationPassed": 7,
+    "regressionPassed": 36,
+    "realWindowsTested": false
+  }
+}

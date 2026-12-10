@@ -20,6 +20,7 @@ import {browserOpenAt,waitForBrowserOpen,prepareVisionAssets} from './launch-sch
 import {chatThenWaiting,createStepRecorder,runStartupTrial,visitApplicationRoute,visitChat} from './preparation.mjs';
 import {createHourlySchedule} from './hourly-schedule.mjs';
 import {createSession as createStart2Session, runRound as runStart2Round} from './start2-ui-session.mjs';
+import {createSession as createStart2ApiSession, runRound as runStart2ApiRound} from './start2-api/api-session.mjs';
 
 const root=fileURLToPath(new URL('./',import.meta.url));
 export const DEFAULT_LINK='https://oy2kd3ez.wssjdy8.com//mobile/?platfrom=app&device=native#/lottery/48';
@@ -44,9 +45,11 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
   trialRunner=runStartupTrial,trialGapMs=2000,trialTimeoutMs=900000,
   eightMinuteRound=process.argv.includes('--eight-minute-round'),
   hourlySchedule=process.argv.includes('--hourly-start2'),
-  start2Ui=process.argv.includes('--start2-ui')}={}){
-  if(start2Ui&&roundRunner===runRound)roundRunner=runStart2Round;
-  const sessionFactory=start2Ui?createStart2Session:createSession;
+  start2Ui=process.argv.includes('--start2-ui'),
+  start2Api=process.argv.includes('--start2-api')}={}){
+  if(start2Api&&roundRunner===runRound)roundRunner=runStart2ApiRound;
+  else if(start2Ui&&roundRunner===runRound)roundRunner=runStart2Round;
+  const sessionFactory=start2Api?createStart2ApiSession:start2Ui?createStart2Session:createSession;
   const roundMinutes=hourlySchedule||eightMinuteRound?8:1;
   const hourly=hourlySchedule?createHourlySchedule():null;
   const openingAt=hourly?hourly.openAt:browserOpenAt;
@@ -90,7 +93,8 @@ export async function run({base=root,launch=options=>chromium.launch(options),io
     await mkdir(join(base,'reports'),{recursive:true,mode:0o700});
     const modelDirectory=process.platform==='win32'&&process.env.LOCALAPPDATA?
       join(process.env.LOCALAPPDATA,'MO5VERIFY','models','clip-6b7c523703ae'):join(base,'.models','base');
-    console.log(start2Ui?'START2: Chrome 500x1200; bam bieu tuong va nut Mo mot lan; F5 loto48 moi45 giay khi chua co bao.':
+    console.log(start2Api?'START2: red ID that tu chat -> toi da 2 API/cung ID, mot dot/phien; F5 loto48 moi45 giay khi chua co tin hieu.':
+      start2Ui?'START2: Chrome 500x1200; bam bieu tuong va nut Mo mot lan; F5 loto48 moi45 giay khi chua co bao.':
       'DMSOL 1.7.2: Chrome 500x1200; bo MO5 1.1.1 gui toi da 5 API/cung ID.');
     console.log('HH:'+(hourly?'50':'53')+':00 mo /__verify/check tren mien da luu -> xac minh/login -> chat -> loto48.');
     console.log('HH:59:00 F5 tai loto48; HH:59:50 vao chat.');
